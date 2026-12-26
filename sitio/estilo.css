@@ -39,7 +39,7 @@ position:relative;font-family:Alliance,"Helvetica Neue",Helvetica,Arial,sans-ser
 .cab::before{content:"";position:absolute;inset:0 0 -22px 0;z-index:-1;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent);pointer-events:none;opacity:0;transition:opacity .4s}
 .st[data-baja="1"] .cab::before{opacity:1}
 .st[data-cab="noche"] .cab{color:#fff}
-.marca{display:inline-flex;align-items:center;min-height:44px;width:max-content}.marca svg{display:block;height:16px;width:101.6px;fill:currentColor}
+.marca{display:inline-flex;align-items:center;min-height:44px;width:max-content}.marca svg{display:block;height:20.8px;width:132.1px;fill:currentColor}
 .cab nav{display:flex;gap:4px}
 .cab nav a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:4px;text-decoration:none;font-size:15px;font-weight:500;letter-spacing:-.012em;transition:background .3s}
 .cab nav a:hover{background:rgba(128,127,122,.16)}
@@ -64,6 +64,9 @@ position:relative;font-family:Alliance,"Helvetica Neue",Helvetica,Arial,sans-ser
 .montada .retrato{opacity:0}
 .clientes{position:absolute;left:0;right:0;top:clamp(74px,10vh,118px);padding:0 20px;text-align:center;pointer-events:none;opacity:0}
 .clientes :is(h2,h3){font-weight:400;font-size:clamp(2.2rem,min(4.5vw,7.4vh),5.2rem);line-height:1.09;letter-spacing:-.045em}.clientes h2{color:var(--tx2)}
+/* cada logo con sus proporciones, centrado en una casilla comun; --k es su alto optico, en letras del titular */
+.clientes h3{display:grid;place-items:center;height:1.9em;margin-top:.2em}.clientes h3 img{display:block;height:calc(var(--k)*1em);width:auto}
+.tu-logo{display:grid;place-items:center;height:1.76em;padding:0 .78em;font-size:.8em;border-radius:6px;outline:1.5px dashed var(--senal);outline-offset:-1px}
 .clientes ol{display:grid;list-style:none;margin:0;padding:0}
 .clientes li{grid-area:1/1;opacity:0;transform:translateY(12px);transition:opacity .22s ease,transform 0s .24s}
 .clientes li[data-on="1"]{opacity:1;transform:none;transition:opacity .5s ease .16s,transform .8s var(--sale) .16s}
@@ -172,7 +175,7 @@ position:relative;font-family:Alliance,"Helvetica Neue",Helvetica,Arial,sans-ser
 @media (max-height:700px) and (min-width:900px){.hoja{top:78px;transform:none}.elige{flex-direction:row;gap:24px}.elige button{font-size:clamp(2.2rem,3.3vw,3rem)}.hoja{width:min(560px,43vw)}}
 @media (max-width:899px){
 .cab{height:62px;grid-template-columns:1fr auto}.cab nav{display:none}
-.marca svg{height:15px;width:95.3px}
+.marca svg{height:19.5px;width:123.9px}
 .st h1{font-size:clamp(2.2rem,min(10.4vw,6.2vh),4rem);line-height:1.03}.st h1 span{display:inline}
 .ini-texto{top:clamp(68px,9.4vh,96px)}.ini-texto p{margin-top:10px;font-size:1.05rem}
 .ini-cta{flex-direction:row;gap:8px;padding:0 16px;top:var(--ctay,340px)}.ini-cta .btn{min-width:0;flex:1;padding:0 10px;font-size:15.5px;max-width:240px}
