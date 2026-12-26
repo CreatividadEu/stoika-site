@@ -4,6 +4,8 @@ const st = document.getElementById('st'), $ = (s, e = st) => e.querySelector(s),
 const WA = 'https://wa.me/34694126804?text=', V = (document.currentScript && document.currentScript.src.split('?')[1]) || '';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches, estrecho = matchMedia('(max-width: 899px)');
 let M = null, relieve = null;
+/* version ligera solo con ahorro de datos, o en un celular con conexion 2G: en un computador esa estimacion falla a menudo */
+const red = navigator.connection, ahorro = !!red && (red.saveData || (matchMedia('(pointer: coarse)').matches && /2g/.test(red.effectiveType || '')));
 
 /* ---------- recorrido: la portada y siete paradas en un mismo encuadre. Un gesto, un cliente; la seccion siguiente llega despues del ultimo.
    La posicion de la pagina es la unica verdad: la escena, los textos y el indice salen de ella. */
@@ -125,8 +127,7 @@ for (const e of $$('[data-hechos]')) e.addEventListener('click', () => caso(e.da
 pausaH(quieto); caso(0);
 
 /* ---------- relieve: las maquetas de los casos responden al cursor y al scroll. Cada imagen trae su mapa de profundidad; en reposo es la foto exacta */
-const ahorra = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''));
-if (!quieto && !ahorra) relieve = (() => {
+if (!quieto && !ahorro) relieve = (() => {
   const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) return null; cv.className = 'relieve'; cv.setAttribute('aria-hidden', 'true');
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, p = gl.createProgram();
   gl.attachShader(p, sh(gl.VERTEX_SHADER, '#version 300 es\nout vec2 u;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);u=vec2(q.x,1.-q.y);gl_Position=vec4(q*2.-1.,0.,1.);}'));
@@ -185,7 +186,7 @@ acomoda(); addEventListener('resize', acomoda); if (document.fonts && document.f
   new IntersectionObserver(es => { b.dataset.aparta = es[0].isIntersecting ? 1 : 0; }, { rootMargin: '-35% 0px -35% 0px' }).observe($('.cierre')); /* en el celular cede el sitio al boton del cierre */
 })();
 
-const ahorro = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || '')), fuerza = new URLSearchParams(location.search).get('3d');
+const fuerza = new URLSearchParams(location.search).get('3d');
 if (ahorro || fuerza === '0') sinEscena(); else {
   const s = document.createElement('script'); s.src = `/motor.js?${V}`; s.onerror = sinEscena;
   s.onload = () => window.Maqueta.montar({ lienzo: $('#lienzo'), raiz: st, url: '/m/', guia: R, cae: sinEscena }).then(m => { if (!m) { sinEscena(); return; } M = m; window.stoika = m; m.area(st.dataset.area === 'operaciones' ? 1 : 0); st.classList.add('montada'); m.medir(); }).catch(e => { console.error(e); sinEscena(); });
