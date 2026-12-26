@@ -132,7 +132,7 @@ const carga = async (u) => { const r = await fetch(u); if (!r.ok) throw new Erro
 async function imagen(u) { const b = await (await carga(u)).blob(); try { return await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch (e) { return await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(b); }); } }
 window.Maqueta = { crear, imagen, carga, clamp, mix, smooth, b64 };
 })();
-window.Maqueta.PAL=[['yeso',0.8469,0.8388,0.8308,0,0],['base',0.8469,0.8388,0.8308,0,0],['gris',0.5841,0.5906,0.5972,0.35,0],['tinta',0.0185,0.0203,0.0242,0.5,0],['luz',0.9647,0.9387,0.8714,0,1],['roble',0.6867,0.4342,0.227,0.12,0],['ambar',0.9473,0.5089,0.006,0.6,0],['rosa',0.7605,0.3968,0.4179,0,0],['cobalto',0.0284,0.1221,0.624,0.08,0],['salvia',0.2747,0.4072,0.3372,0,0],['marino',0.0232,0.0467,0.117,0,0],['camel',0.5906,0.3564,0.1714,0,0],['lila',0.4072,0.3763,0.6514,0,0],['crema',0.8714,0.7991,0.6654,0,0],['celeste',0.3968,0.6308,0.8879,0,0.75],['rojo',0.7682,0.0152,0.0242,0.3,-0.42],['fresa',0.9131,0.3813,0.4621,0.25,0],['menta',0.3813,0.7157,0.5457,0.25,0],['choco',0.147,0.0545,0.0307,0.25,0],['vainilla',0.9301,0.807,0.4793,0.25,0],['mora',0.2664,0.0782,0.2232,0.25,0],['waffle',0.7157,0.3467,0.0953,0.1,0],['baldosin',0.8879,0.3916,0.4793,0.3,0],['mostaza',0.9047,0.4621,0.0232,0.3,0],['caja',0.6867,0.0203,0.0497,0.2,0],['laton',0.7157,0.402,0.0685,0.75,0],['galleta',0.4969,0.2086,0.0595,0.1,0],['menu',0.0782,0.2747,0.8879,0,0.9],['azul',0.0203,0.0409,0.3467,0.3,0],['verde',0.2122,0.402,0.0762,0.05,0],['naranja',0.855,0.2664,0.0284,0.2,0],['tomate',0.6939,0.0545,0.0284,0.2,0],['acero',0.6514,0.6724,0.6867,0.75,0],['teal',0.0052,0.2307,0.1946,0.3,0],['limon',0.9216,0.7605,0.0742,0.3,0],['carey',0.2623,0.0723,0.0168,0.6,0],['ml',1.0,0.7913,0.0,0.22,-0.72],['coche',0.0137,0.0685,0.2423,0.95,0],['cristal',0.0168,0.0203,0.0262,1,0],['senal',1.0,0.0685,0.0116,0.1,0],['luzf',1.0,1.0,1.0,0,1.35],['led',0.4851,0.4397,0.8388,0.3,0.95],['coral',0.8879,0.162,0.107,0.3,0]];
+window.Maqueta.PAL=[['yeso',0.8469,0.8388,0.8308,0,0],['base',0.8469,0.8388,0.8308,0,0],['gris',0.5841,0.5906,0.5972,0.35,0],['tinta',0.0185,0.0203,0.0242,0.5,0],['luz',0.9647,0.9387,0.8714,0,1],['roble',0.6867,0.4342,0.227,0.12,0],['ambar',0.9473,0.5089,0.006,0.6,0],['rosa',0.7605,0.3968,0.4179,0,0],['cobalto',0.0284,0.1221,0.624,0.08,0],['salvia',0.2747,0.4072,0.3372,0,0],['marino',0.0232,0.0467,0.117,0,0],['camel',0.5906,0.3564,0.1714,0,0],['lila',0.4072,0.3763,0.6514,0,0],['crema',0.8714,0.7991,0.6654,0,0],['celeste',0.3968,0.6308,0.8879,0,0.75],['rojo',0.7682,0.0152,0.0242,0.3,-0.42],['fresa',0.9131,0.3813,0.4621,0.25,0],['menta',0.3813,0.7157,0.5457,0.25,0],['choco',0.147,0.0545,0.0307,0.25,0],['vainilla',0.9301,0.807,0.4793,0.25,0],['mora',0.2664,0.0782,0.2232,0.25,0],['waffle',0.7157,0.3467,0.0953,0.1,0],['baldosin',0.8879,0.3916,0.4793,0.3,0],['mostaza',0.9047,0.4621,0.0232,0.3,0],['caja',0.6867,0.0203,0.0497,0.2,0],['laton',0.7157,0.402,0.0685,0.75,0],['galleta',0.4969,0.2086,0.0595,0.1,0],['menu',0.0782,0.2747,0.8879,0,0.9],['azul',0.0203,0.0409,0.3467,0.3,0],['verde',0.2122,0.402,0.0762,0.05,0],['naranja',0.855,0.2664,0.0284,0.2,0],['tomate',0.6939,0.0545,0.0284,0.2,0],['acero',0.6514,0.6724,0.6867,0.75,0],['teal',0.0052,0.2307,0.1946,0.3,0],['limon',0.9216,0.7605,0.0742,0.3,0],['carey',0.2623,0.0723,0.0168,0.6,0],['ml',1.0,0.7913,0.0,0.22,-0.72],['coche',0.0137,0.0685,0.2423,0.95,0],['cristal',0.0168,0.0203,0.0262,1,0],['senal',1.0,0.0685,0.0116,0.1,0],['luzf',1.0,1.0,1.0,0,1.35],['led',0.4851,0.4397,0.8388,0.3,0.95],['coral',0.8879,0.162,0.107,0.3,0],['fcobalto',0.0137,0.0284,0.552,0.12,0],['fucsia',0.855,0.0497,0.2918,0.1,0],['terracota',0.6939,0.1746,0.0561,0,0],['teja',0.624,0.1946,0.0762,0.2,0],['hoja',0.0908,0.2195,0.0685,0.05,0],['agave',0.159,0.3467,0.2384,0.1,0],['piedra',0.7758,0.6939,0.5647,0,0],['granito',0.4851,0.3864,0.3325,0.2,0],['ladrillo',0.4179,0.1022,0.0545,0,0],['uva',0.0953,0.0437,0.0865,0.25,0],['glicina',0.4342,0.305,0.6584,0.12,0],['cemento',0.4621,0.4397,0.402,0.1,0],['oliva',0.2582,0.147,0.0595,0.1,0],['pizarra',0.0194,0.0212,0.0242,0.2,0],['pino',0.7682,0.4072,0.0908,0.12,0],['musgo',0.2122,0.3467,0.0976,0.05,0],['hierro',0.0123,0.0116,0.0144,0.3,0]];
 /* La red: 756 locales alrededor de la base vacia. */
 (() => {
 'use strict';
@@ -171,7 +171,7 @@ window.Maqueta.piezas = piezas;
 (() => {
 'use strict';
 const { clamp, mix, smooth } = window.Maqueta, PAL = window.Maqueta.PAL, NP = PAL.length, IX = k => PAL.findIndex(p => p[0] === k), RAD = Math.PI/180;
-const ORDEN = ['tuyo', 'totto', 'cremhelado', 'beiked', 'sodexo', 'saju', 'tucarro'], CELDA = { totto: 0, cremhelado: 1, beiked: 2, sodexo: 3, saju: 4, tucarro: 5, tuyo: 6 }, S = 2000;
+const ORDEN = ['tuyo', 'totto', 'cremhelado', 'frida', 'sodexo', 'beiked', 'saju', 'dolcefina', 'tucarro'], CELDA = { totto: 0, cremhelado: 1, beiked: 2, sodexo: 3, saju: 4, tucarro: 5, tuyo: 6, frida: 7, dolcefina: 8 }, S = 2000;
 
 /* ---------- lectura: gzip + diferencias */
 async function abre(o, map) {
@@ -198,6 +198,7 @@ void main(){vec3 A,B;if(uVert){A=vE.rgb;B=vF.rgb;}else{A=texture(uL,vec2(vE.x*.5
 vec4 pm=uPal[vK];float em=uEmi[vK];bool osc=vK==${IX('tinta')}||vK==${IX('cristal')},luz=vK==${IX('luz')}||vK==${IX('luzf')},yo=vK==${IX('senal')};float q=yo?1.:uMarca;
 vec3 N=normalize(vN);
 if(vK==${IX('baldosin')}){vec2 u=abs(N.z)>.6?vW.xy*vec2(9.,9.):vec2((abs(N.x)>abs(N.y)?vW.y:vW.x)*9.,vW.z*4.6);vec2 f=fwidth(u);float v=1.-smoothstep(.25,.75,max(f.x,f.y));float h=azar(floor(u)+floor(vec2(N.x*3.,N.y*5.)));vec2 g=min(fract(u),1.-fract(u));float j=1.-smoothstep(.02,.02+max(f.x,f.y)+.03,min(g.x,g.y*2.));pm.rgb*=mix(1.,.90+.20*h,v);pm.rgb=mix(pm.rgb,pm.rgb*1.16+.03,j*v*.6);}
+if(vK==${IX('ladrillo')}||vK==${IX('teja')}){bool la=vK==${IX('ladrillo')};vec2 u=la?vec2((abs(N.x)*abs(N.y)>.2?(vW.x-vW.y)*.7071:abs(N.x)>abs(N.y)?vW.y:vW.x)*4.4,vW.z*13.):vW.xy*3.4;if(la)u.x+=.5*mod(floor(u.y),2.);vec2 f=fwidth(u);if(la)f.x=min(f.x,.5);float mf=max(f.x,f.y),v=1.-smoothstep(.30,.90,mf),h=azar(floor(u)+3.);vec2 g=min(fract(u),1.-fract(u));float an=la?.075:.022,j=1.-smoothstep(an,an+mf+.02,la?min(g.x*3.,g.y):min(g.x,g.y));pm.rgb*=mix(1.,.84+.32*h,v);pm.rgb=mix(pm.rgb,mix(pm.rgb*1.1,vec3(.66,.60,.52),la?.42:.5),j*v*(la?.55:.62));}
 vec3 alb=mix(osc?vec3(.50,.505,.51):BL,pm.rgb,q);
 if(vK==${IX('base')}&&N.z>.9){float d=step(uLosa.x,vW.x)*step(vW.x,uLosa.y)*step(uLosa.z,vW.y)*step(vW.y,uLosa.w);alb*=1.-.10*clamp(raya(vW.x/1.68,.0035)+raya((vW.y+.05)/1.75,.0032),0.,1.)*(1.-d);}
 float l=dot(A,LU);A*=pow(max(l,1e-4),.42);float lA=dot(A,LU);A=mix(vec3(lA),A,.35+.65*q);B=mix(vec3(dot(B,LU)),B,q);
@@ -211,13 +212,13 @@ if(yo)c+=pm.rgb*.55*uNoche;
 if(uFund>.5&&gr(gl_FragCoord.xy)+.5<smoothstep(.10,.92,uNiebla))discard;float x=gl_FragCoord.x/uRes.x,or=uOrilla*(1.-smoothstep(.0,.20,min(x,1.-x)));o=vec4(mix(tono(c),fondo(),clamp(uNiebla+or,0.,1.)),1.);}`]);
   /* huella en el suelo: sombra que multiplica y luz que se suma */
   const huella = programa([H+`layout(location=0) in vec2 aP;uniform mat4 uVP;uniform vec3 uPos;uniform vec3 uG;out vec2 vU;void main(){vU=aP*.5+.5;gl_Position=uVP*vec4(uG.xy+aP*uG.z*.5+uPos.xy,0.,1.);}`,
-H+FONDO+`in vec2 vU;uniform sampler2D uT;uniform vec2 uC;uniform vec3 uInt;uniform float uNoche,uLuz,uVis;out vec4 o;void main(){vec3 L=texture(uT,(uC+clamp(vU,.004,.996))*vec2(.25,.5)).rgb;L*=L;vec2 e=min(vU,1.-vU);float k=smoothstep(0.,.14,min(e.x,e.y))*uVis,el=1.-smoothstep(.22,.98,length((vU-.5)*2.));el*=el*(3.-2.*el);
+H+FONDO+`in vec2 vU;uniform sampler2D uT;uniform vec2 uC;uniform vec3 uInt;uniform float uNoche,uLuz,uVis;out vec4 o;void main(){vec3 L=texture(uT,(uC+clamp(vU,.004,.996))*vec2(.2,.5)).rgb;L*=L;vec2 e=min(vU,1.-vU);float k=smoothstep(0.,.14,min(e.x,e.y))*uVis,el=1.-smoothstep(.22,.98,length((vU-.5)*2.));el*=el*(3.-2.*el);
 float r=mix(1.,pow(min(L.r*1.3*1.012,1.),1.25),k*mix(1.,.7,uNoche));vec3 a=pow(L.g*.4*uInt*uLuz*uNoche*.62*el+1e-7,vec3(1./2.2))*smoothstep(0.,.03,L.g*el)*uVis;o=vec4(a,pow(r,1./2.2));}`]);
   const marca = programa([H+`layout(location=0) in vec2 aP;uniform mat4 uVP;uniform vec3 uPos;uniform vec4 uQ;uniform vec2 uT;uniform vec4 uUV;out vec2 vU;void main(){float c=cos(uQ.w),s=sin(uQ.w);vec2 d=aP*uT*.5;vU=mix(uUV.xy,uUV.zw,vec2(aP.x*.5+.5,.5-aP.y*.5));gl_Position=uVP*vec4(vec3(uQ.x+d.x*c,uQ.y+d.x*s,uQ.z+d.y)+uPos,1.);}`,
 H+FONDO+`in vec2 vU;uniform sampler2D uL;uniform vec3 uDia,uInt;uniform float uNoche,uLuz,uVis,uNiebla,uOrilla,uInv,uAmb,uEmi;out vec4 o;void main(){vec4 t=texture(uL,vU,-.6);float a=t.a*uVis;if(a<.004)discard;vec3 c=pow(t.rgb,vec3(2.2));float l=dot(c,vec3(.2126,.7152,.0722)),cr=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)),k=uInv*uNoche*(1.-smoothstep(.15,.40,l))*(1.-smoothstep(.04,.14,cr));
 vec3 d=c*(uDia*1.0+uInt*uLuz*uAmb)+c*uEmi*uNoche*uLuz;d=mix(d,vec3(1.,.97,.92)*uLuz,k);float x=gl_FragCoord.x/uRes.x,or=uOrilla*(1.-smoothstep(.0,.20,min(x,1.-x)));o=vec4(mix(tono(d),fondo(),clamp(uNiebla+or,0.,1.))*a,a);}`]);
   const tinte = programa([H+`layout(location=0) in vec3 aP;uniform mat4 uVP;uniform vec3 uPos;void main(){gl_Position=uVP*vec4(aP+uPos,1.);}`, H+`uniform vec3 uC;out vec4 o;void main(){o=vec4(uC,1.);}`]);
-  const LG = { totto: [1, 0, .9], saju: [1, 0, .9], sodexo: [0, .95, 0], mercadolibre: [0, .3, 0], beiked: [0, 0, 1.15], cremhelado: [0, .1, .95] };
+  const LG = { totto: [1, 0, .9], saju: [1, 0, .9], sodexo: [0, .95, 0], mercadolibre: [0, .3, 0], beiked: [0, 0, 1.15], cremhelado: [0, .1, .95], frida: [0, .1, 1.05], dolcefina: [0, .1, 1.05] };
 
   /* ---------- plano de obra: la base vacia trae dibujado lo que viene */
   const LN = []; { const caj = (a, b, c, d) => LN.push([[a,c],[b,c],[b,d],[a,d],[a,c]]), cir = (x, y, r, a0=0, a1=360, n=30) => LN.push(Array.from({ length: n+1 }, (_, i) => { const t = (a0+(a1-a0)*i/n)*RAD; return [x+r*Math.cos(t), y+r*Math.sin(t)]; }));
@@ -248,7 +249,7 @@ vec3 d=c*(uDia*1.0+uInt*uLuz*uAmb)+c*uEmi*uNoche*uLuz;d=mix(d,vec3(1.,.97,.92)*u
   function opaco(L, s, cur, usar, pon, z) {
     L = vis(L); if (!L.length) return; const or = s.orilla||0; let u;
     if (T.su) { u = usar(huella); gl.bindVertexArray(quad.v); pon(u.uT, 0, T.su); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.SRC_ALPHA); gl.depthMask(false); gl.uniform3f(u.uG, 0, 1.7, 30); gl.uniform3fv(u.uInt, z.inte); gl.uniform1f(u.uNoche, s.noche);
-      for (const e of L) { const c = CELDA[e.k]; gl.uniform2f(u.uC, c%4, c>>2); gl.uniform3f(u.uPos, e.x, e.y, 0); gl.uniform1f(u.uLuz, e.luz??1); gl.uniform1f(u.uVis, e.huella ?? (s.funde ? 1-smooth(0, .7, e.niebla||0) : 1-(e.niebla||0))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.depthMask(true); gl.disable(gl.BLEND); }
+      for (const e of L) { const c = CELDA[e.k]; gl.uniform2f(u.uC, c%5, Math.floor(c/5)); gl.uniform3f(u.uPos, e.x, e.y, 0); gl.uniform1f(u.uLuz, e.luz??1); gl.uniform1f(u.uVis, e.huella ?? (s.funde ? 1-smooth(0, .7, e.niebla||0) : 1-(e.niebla||0))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.depthMask(true); gl.disable(gl.BLEND); }
     u = usar(pro); gl.uniform4fv(u.uPal, pal); gl.uniform1fv(u.uEmi, emi); gl.uniform3fv(u.uEye, cur.eye); gl.uniform3fv(u.uDia, z.dia); gl.uniform3fv(u.uInt, z.inte); gl.uniform1f(u.uNoche, s.noche); gl.uniform1f(u.uOrilla, or); gl.uniform1f(u.uFund, s.funde ? 1 : 0);
     for (const e of L) { const q = M[e.k]; pon(u.uL, 0, q.luz); gl.uniform3f(u.uPos, e.x, e.y, 0); gl.uniform1f(u.uMarca, e.marca??1); gl.uniform1f(u.uLuz, e.luz??1); gl.uniform1f(u.uNiebla, e.niebla||0); gl.uniform4f(u.uLosa, ...q.losa);
       if (!e.sinBase) { gl.uniform1i(u.uVert, 0); gl.bindVertexArray(q.map.v); gl.drawElements(gl.TRIANGLES, q.map.n, gl.UNSIGNED_SHORT, 0); } if (e.k !== 'tuyo' || (s.figura??1) > .5) { gl.uniform1i(u.uVert, 1); gl.bindVertexArray(q.ver.v); gl.drawElements(gl.TRIANGLES, q.ver.n, gl.UNSIGNED_SHORT, 0); } }
@@ -269,7 +270,7 @@ vec3 d=c*(uDia*1.0+uInt*uLuz*uAmb)+c*uEmi*uNoche*uLuz;d=mix(d,vec3(1.,.97,.92)*u
 }
 Object.assign(window.Maqueta, { vitrina, CLIENTES: ORDEN });
 })();
-/* Guion de Stoika: la portada y siete paradas, una por cliente; al elegir un area la camara mira el mismo negocio
+/* Guion de Stoika: la portada y una parada por cliente; al elegir un area la camara mira el mismo negocio
    desde la calle (marketing) o desde arriba (operaciones); mas abajo sube hasta la red. */
 (() => {
 'use strict';
@@ -309,9 +310,9 @@ async function montar(o) {
   const J = async u => (await Q.carga(u)).json(), m = Q.crear(lienzo, {}); if (!m || typeof DecompressionStream === 'undefined') return null;
   const X = Q.vitrina(m), llega = {}; let sucio = true, Z = null; const inicio = 1;
   const trae = async k => { const [d, i] = await Promise.all([J(url+k+'.json'), Q.imagen(url+k+'.jpg')]); if (vivo) { await X.pon1(k, d, i); llega[k] = performance.now(); sucio = true; } };
-  await Promise.all([Promise.all([Q.imagen(url+'logos.webp'), Q.imagen(url+'suelo.jpg')]).then(([a, b]) => X.comunes(a, b)), trae(CL[inicio])]);
+  await Promise.all([Promise.all([Q.imagen(url+'logos-2.webp'), Q.imagen(url+'suelo-2.jpg')]).then(([a, b]) => X.comunes(a, b)), trae(CL[inicio])]);
   const resto = (async () => {
-    await Promise.all([trae(CL[2]), trae(CL[3])]); await Promise.all([trae(CL[4]), trae(CL[5])]); await Promise.all([trae(CL[6]), trae(CL[0])]);
+    await Promise.all([trae(CL[2]), trae(CL[0])]); for (let i=3;i<N;i+=2) await Promise.all([trae(CL[i]), i+1 < N ? trae(CL[i+1]) : 0]);
     const [red, redI] = await Promise.all([J(url+'red.json'), Q.imagen(url+'red.jpg')]); m.tRed = m.tex(redI, { mip: 1 }); Z = Q.piezas(m, red); sucio = true;
   })().catch(e => console.error(e));
 

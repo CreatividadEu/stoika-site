@@ -25,7 +25,8 @@ VB={'lg0':(269.51,69.03),'lg1':(224.62,73.07),'lg2':(266.25,89.99),'lg3':(198.29
 def sv(i,n,h): w,a=VB[i]; return f'<li><svg role="img" aria-label="{n}" width="{w/a*h:.0f}" height="{h}" viewBox="0 0 {w} {a}" style="--h:{h}px"><use href="#{i}" width="100%" height="100%"/></svg></li>'
 def im(f,n,h):
     from PIL import Image; w,a=Image.open(D+f'logos/{f}.webp').size; return f'<li><img src="/logos/{f}.webp" alt="{n}" width="{w}" height="{a}" loading="lazy" decoding="async" style="--h:{h}px"></li>'
-cli=sv('lg2','Totto',42)+sv('lg0','Mercado Libre',38)+sv('lg1','Sodexo',40)+sv('lg5','Subway',30)+sv('lg4','Grupo Nutresa',38)+sv('lg6','Andrés Carne de Res',44)+sv('lg7','Crem Helado',60)+im('beiked','Beiked',46)+sv('lg8','SAJÚ',52)
+vec=lambda f,n,w,a,h:f'<li><img src="/logos/{f}.svg" alt="{n}" width="{w}" height="{a}" loading="lazy" decoding="async" style="--h:{h}px"></li>'
+cli=sv('lg2','Totto',42)+sv('lg0','Mercado Libre',38)+sv('lg1','Sodexo',40)+sv('lg5','Subway',30)+sv('lg4','Grupo Nutresa',38)+sv('lg6','Andrés Carne de Res',44)+sv('lg7','Crem Helado',60)+im('beiked','Beiked',46)+sv('lg8','SAJÚ',52)+vec('frida','Frida Kahlo Café',1311,182,28)+vec('dolce-fina','La Dolce Fina',1311,239,34)
 ali=im('bid-es','Banco Interamericano de Desarrollo',54)+im('naciones-unidas','Naciones Unidas',50)+im('mintic','MinTIC, Ministerio de Tecnologías de la Información y las Comunicaciones de Colombia',50)+im('collision','Collision',28)
 pre=im('la-republica','La República',29)+im('semana','Semana',32)+im('finanzas-personales','Finanzas Personales',46)+im('crunchbase','Crunchbase',27)
 t=open(O+'pagina.html').read(); shutil.copy(O+'motor.js',D+'motor.js')

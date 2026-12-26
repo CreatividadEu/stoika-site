@@ -1,4 +1,4 @@
-/* Guion de Stoika: la portada y siete paradas, una por cliente; al elegir un area la camara mira el mismo negocio
+/* Guion de Stoika: la portada y una parada por cliente; al elegir un area la camara mira el mismo negocio
    desde la calle (marketing) o desde arriba (operaciones); mas abajo sube hasta la red. */
 (() => {
 'use strict';
@@ -38,9 +38,9 @@ async function montar(o) {
   const J = async u => (await Q.carga(u)).json(), m = Q.crear(lienzo, {}); if (!m || typeof DecompressionStream === 'undefined') return null;
   const X = Q.vitrina(m), llega = {}; let sucio = true, Z = null; const inicio = 1;
   const trae = async k => { const [d, i] = await Promise.all([J(url+k+'.json'), Q.imagen(url+k+'.jpg')]); if (vivo) { await X.pon1(k, d, i); llega[k] = performance.now(); sucio = true; } };
-  await Promise.all([Promise.all([Q.imagen(url+'logos.webp'), Q.imagen(url+'suelo.jpg')]).then(([a, b]) => X.comunes(a, b)), trae(CL[inicio])]);
+  await Promise.all([Promise.all([Q.imagen(url+'logos-2.webp'), Q.imagen(url+'suelo-2.jpg')]).then(([a, b]) => X.comunes(a, b)), trae(CL[inicio])]);
   const resto = (async () => {
-    await Promise.all([trae(CL[2]), trae(CL[3])]); await Promise.all([trae(CL[4]), trae(CL[5])]); await Promise.all([trae(CL[6]), trae(CL[0])]);
+    await Promise.all([trae(CL[2]), trae(CL[0])]); for (let i=3;i<N;i+=2) await Promise.all([trae(CL[i]), i+1 < N ? trae(CL[i+1]) : 0]);
     const [red, redI] = await Promise.all([J(url+'red.json'), Q.imagen(url+'red.jpg')]); m.tRed = m.tex(redI, { mip: 1 }); Z = Q.piezas(m, red); sucio = true;
   })().catch(e => console.error(e));
 
