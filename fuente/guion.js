@@ -6,9 +6,23 @@ const Q = window.Maqueta, { clamp, mix, smooth } = Q, RAD = Math.PI/180, CL = Q.
 const D0 = [.960,.957,.948], D1 = [.902,.898,.888], N0 = [.047,.046,.049], N1 = [.030,.031,.036];
 const BASE = { tx:0, ty:0, tz:2.6, d:30, yaw:0, pitch:2.2, fov:22, sx:0, sy:0, noche:0, redv:0, onda:-60, inte:.42, n0:230, n1:620, velo:0, vit:1, gx:1, rep:0, vec:1, foc:0, ori:0, con:0, lat:1 };
 const PARAMS = Object.keys(BASE), CERO = [0, 0, 0, 0, 0];
-const PSI = -33, CS = Math.cos(PSI*RAD), SN = Math.sin(PSI*RAD), PH = 20.6, PX = 20;
+const PSI = -33, CS = Math.cos(PSI*RAD), SN = Math.sin(PSI*RAD), PH = 20.6, PX = 20, GIRO = 9;
 const lugar = (j, r) => [mix(j*PH*CS, j*PX, r), mix(j*PH*SN, 0, r)], mod = i => ((i%N)+N)%N;
 const suave = u => u*u*u*(u*(u*6-15)+10), sale = u => 1-Math.pow(1-u, 4);
+/* cada tienda enciende a su manera cuando la camara llega. o = donde nace la luz, s = hacia donde corre (una unidad = todo el local), v = locales por segundo,
+   w = borde del frente, n = filas que prenden de golpe, rad = en circulo, amp y cola = la cresta que deja el frente, parp = cada fila parpadea como un tubo */
+const FIRMA = {
+  totto:      { o: [0, 0],        s: [0, 1/6.4],        v: 1.55, w: .30, amp: 2.0, cola: .20 },                    // de la puerta al fondo
+  cremhelado: { o: [0, 3.2],      s: [1/7, 1/7],        v: 2.4,  w: .04, n: 1, rad: 1, amp: 1.8, cola: .5, parp: 1 }, // el letrero entero, con un parpadeo
+  frida:      { o: [-5, 0],       s: [1/10, 0],         v: 1.15, w: .03, n: 8, amp: 2.3, cola: .11 },               // los globos, uno a uno
+  sodexo:     { o: [0, 6.4],      s: [0, -1/6.4],       v: .95,  w: .03, n: 4, amp: 2.6, cola: .16, parp: 1 },       // filas de tubos, de la cocina a la puerta
+  beiked:     { o: [0, 5.9],      s: [1/7.2, 1/7.2],    v: 1.25, w: .34, rad: 1, amp: 2.1, cola: .22 },             // el horno calienta la sala
+  saju:       { o: [5, 0],        s: [-1/10, 0],        v: 1.35, w: .30, amp: 2.1, cola: .20 },                     // un barrido por la pared de gafas
+  dolcefina:  { o: [-3.6, 1.35],  s: [1/9.6, 1/9.6],    v: 1.2,  w: .32, rad: 1, amp: 2.3, cola: .22 },             // desde la puerta de la esquina
+  tucarro:    { o: [.05, 3.05],   s: [1/6.2, 1/6.2],    v: 3.2,  w: .25, rad: 1, amp: 0.9, cola: .2, flash: [.78, 1.95, 3.12], giro: { c: [.05, 3.05], r: 2.6, de: .45, dur: 3.9 } }   // sesion de fotos: la plataforma da la vuelta y disparan los flashes
+};
+for (const k in FIRMA) { const F = FIRMA[k]; F.fin = (1+F.w+5*F.cola)/F.v; if (F.flash) F.fin = Math.max(F.fin, F.flash[F.flash.length-1]+.7); if (F.giro) F.fin = Math.max(F.fin, F.giro.de+F.giro.dur+.05); }
+const NADA = [0, 0, 0, 0], ABIERTA = [99, 1, 0, 0], LUZ = { tucarro: 'tucarro-2' };   // mapas de luz rehechos: nombre nuevo, porque los anteriores quedan 30 dias en la memoria del navegador
 
 /* encuadres de reposo */
 function encuadres(w, h, H, C, col, alto) {
@@ -37,7 +51,7 @@ async function montar(o) {
   const { lienzo, raiz, url, guia } = o, quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches; let vivo = true;
   const J = async u => (await Q.carga(u)).json(), m = Q.crear(lienzo, {}); if (!m || typeof DecompressionStream === 'undefined') return null;
   const X = Q.vitrina(m), llega = {}; let sucio = true, Z = null; const inicio = 1;
-  const trae = async k => { const [d, i] = await Promise.all([J(url+k+'.json'), Q.imagen(url+k+'.jpg')]); if (vivo) { await X.pon1(k, d, i); llega[k] = performance.now(); sucio = true; } };
+  const trae = async k => { const [d, i] = await Promise.all([J(url+k+'.json'), Q.imagen(url+(LUZ[k]||k)+'.jpg')]); if (vivo) { await X.pon1(k, d, i); llega[k] = performance.now(); sucio = true; } };
   await Promise.all([Promise.all([Q.imagen(url+'logos-2.webp'), Q.imagen(url+'suelo-2.jpg')]).then(([a, b]) => X.comunes(a, b)), trae(CL[inicio])]);
   const resto = (async () => {
     await Promise.all([trae(CL[2]), trae(CL[0])]); for (let i=3;i<N;i+=2) await Promise.all([trae(CL[i]), i+1 < N ? trae(CL[i+1]) : 0]);
@@ -46,7 +60,7 @@ async function montar(o) {
 
   /* ---------- estado vivo */
   let W = 1, H = 1, dpr = 1, esc = 1, enc, cA, cB, yy = {}, act = null, ult = 0, raf = 0;
-  const S = { area: 0 }, V = { px: 0, py: 0, arr: 0, g: inicio, sel: 0, off: 0 };
+  const S = { area: 0 }, V = { px: 0, py: 0, arr: 0, g: inicio, s: inicio, sel: 0, off: 0 }, AB = {}; let ahora = 0, t0 = 0, abierta0 = 0, gAnt = inicio, sinMov = false;
   const $ = s => raiz.querySelector(s), T = { are: $('.areas .hoja'), red: $('.red-t') };
   const op = (el, v) => { if (el && el._op !== (v = v.toFixed(2))) { el._op = v; el.style.opacity = v; el.style.visibility = v === '0.00' ? 'hidden' : ''; } };
   let yOp = null; const fin = k => yy[k]+yy['h'+k]-H;
@@ -65,10 +79,21 @@ async function montar(o) {
   /* ---------- la vitrina */
   let vuelta = 0, lo = -3; const desde = c => { const j = Math.round(c); return clamp(-3, j-5, j-1); }, fija = () => { vuelta = N*Math.round(V.g/N); lo = desde(V.g-vuelta); }, rel = () => V.g-vuelta;
   const centro = (c, p) => c*(1-smooth(0, 1, p.rep)), entra = k => X.M[k] ? smooth(0, 700, performance.now()-(llega[k]||0)) : 0;
+  /* estado del encendido de una tienda: cerrada mientras se acerca, enciende al aterrizar y queda abierta hasta que se aleja */
+  function firma(k, q, p, ext) {
+    const pre = 1-.7*p.foc, F = FIRMA[k], r = { pre, rampa: smooth(.35, 1, clamp(1-q)), gan: 1, prog: 1, enc: NADA, enp: ABIERTA, enq: [pre, 0, 1, 0], giro: null }; let seg = Infinity;
+    if (ext.foto) seg = ext.firma ?? Infinity; else if (F && p.foc > .5 && p.rep < .04 && !sinMov) { const a = AB[k] || (AB[k] = { t: 0, fin: F.fin*1000 }); if (q > .66) a.t = 0; else if (!a.t && q < .085 && ahora > t0+900 && entra(k) >= 1) a.t = ahora; seg = a.t ? (ahora-a.t)/1000 : -1; }
+    if (!F || seg >= F.fin) return r;
+    if (seg < 0) { r.enp = [-9, .1, 0, 0]; r.prog = 0; return r; }
+    const fr = -.04+F.v*seg; r.enc = [F.o[0], F.o[1], F.s[0], F.s[1]]; r.enp = [fr, F.w, F.n||0, F.rad||0]; r.enq = [pre, F.amp, F.cola, F.parp ? 1/F.v : 0]; r.prog = clamp(fr);
+    if (F.flash) for (const td of F.flash) if (seg > td) r.gan += 2.0*Math.exp(-(seg-td)/.09);
+    if (F.giro) { const u = clamp((seg-F.giro.de)/F.giro.dur), e = u*u*(3-2*u); r.giro = [F.giro.c[0], F.giro.c[1], F.giro.r*F.giro.r, e >= 1 ? 0 : -2*Math.PI*e]; }
+    return r;
+  }
   function clientes(p, ext) {
     const L = [], c = ext.g ?? rel(), jc = Math.round(c), j0 = p.rep < .04 ? jc-3 : ext.g === undefined ? lo : desde(c), lejos = p.rep*smooth(.4, 1, p.noche);
     for (let j=j0;j<=j0+6;j++) { const q = Math.abs(j-c), cae = j ? mix(1, smooth(-3, -2.2, j), lejos) : 1; if (q > 2.7 && p.rep < .04) continue; const k = CL[mod(j)], [x, y] = lugar(j, p.rep), f = clamp(1-q); let nb = (1-p.vec)*smooth(.30, .96, q); nb = 1-(1-nb)*(ext.foto ? 1 : entra(k));
-      L.push({ k, x, y, marca: mix(1, smooth(.10, .95, f), p.foc)*cae, luz: mix(1, mix(.30, 1, smooth(.35, 1, f)), p.foc)*cae, niebla: nb, trazo: mix(1, smooth(.30, 1, f), p.foc), lado: q > .8 ? 1 : 0 }); }
+      const fi = firma(k, q, p, ext); L.push({ k, x, y, marca: mix(1, smooth(.10, .95, f), p.foc)*cae, luz: cae*fi.gan, luzM: cae*fi.gan*mix(fi.pre, 1, fi.rampa*fi.prog), fir: fi, niebla: nb, trazo: mix(1, smooth(.30, 1, f), p.foc), lado: q > .8 ? 1 : 0 }); }
     return L;
   }
   function estado(p, ext={}) {
@@ -85,23 +110,26 @@ async function montar(o) {
   /* ---------- bucle */
   const cerca = (a, b, k) => a+(b-a)*k; let lento = 0, tono = null, vPrev = '';
   function cuadro(t) {
-    if (!vivo) return; raf = requestAnimationFrame(cuadro); const real = (t-ult)/1000||.016, dt = Math.min(.05, real); ult = t;
-    const q = quieto(), gu = guia.lee(), y = gu.y; let mov = gu.mueve; { const a = S.area-V.sel; if (Math.abs(a) > .0005) { V.sel = q ? S.area : clamp(V.sel+Math.sign(a)*Math.min(Math.abs(a), dt/1.25)); mov = 1; } }
+    if (!vivo) return; raf = requestAnimationFrame(cuadro); const real = (t-ult)/1000||.016, dt = Math.min(.05, real); ult = t; ahora = t; if (!t0) t0 = t; if (!abierta0 && t > t0+920) { abierta0 = 1; sucio = true; }
+    const q = quieto(), gu = guia.lee(), y = gu.y; let mov = gu.mueve; sinMov = q; { const a = S.area-V.sel; if (Math.abs(a) > .0005) { V.sel = q ? S.area : clamp(V.sel+Math.sign(a)*Math.min(Math.abs(a), dt/1.25)); mov = 1; } }
     /* en un viaje largo la camara va directa de un encuadre al otro, sin recorrer lo que hay en medio */
     const ver = c => { if (q) return en(c, reposo(y)); if (!gu.viaje) return en(c, y); const a = en(c, gu.viaje.de), b = en(c, gu.viaje.a), r = {}; for (const p of PARAMS) r[p] = mix(a[p], b[p], gu.viaje.k); return r; };
     const A = ver(cA), B = ver(cB), u = suave(V.sel), des = {}; for (const p of PARAMS) des[p] = mix(A[p], B[p], u);
     if (!act) act = { ...des }; const k = q ? 1 : 1-Math.exp(-dt*(gu.mueve ? 20 : 9)); for (const p of PARAMS) { const a = des[p]-act[p]; if (Math.abs(a) > 1e-4*(1+Math.abs(des[p]))) { act[p] += a*k; mov = 1; } else act[p] = des[p]; }
     textos(y); if (arr.on !== 'desliza' && V.off) { V.off = Math.abs(V.off) < .001 ? 0 : V.off*Math.exp(-dt*5); mov = 1; }
     { const g = (q ? Math.round(gu.g) : gu.g)+V.off, s = Math.round((g-V.g)/N)*N; if (s) vuelta += s; if (g !== V.g) { V.g = g; mov = 1; } } if (act.rep < .002 && act.redv < .002) fija();
+    /* la camara llega con un giro corto que se asienta despues: un seguidor lento va detras de la posicion */
+    { const sal = V.g-gAnt; gAnt = V.g; if (Math.abs(sal) > .45) V.s += sal;   /* un salto de la pagina (barra, recarga, vuelta al anillo) no es un viaje: el seguidor salta con ella */
+      let d = V.g-V.s; if (Math.abs(d) > .8) { d = Math.sign(d)*.8; V.s = V.g-d; } if (q || Math.abs(d) < .0012) V.s = V.g; else { V.s += d*(1-Math.exp(-dt*2.6)); mov = 1; } } for (const k in AB) if (AB[k].t && t-AB[k].t < AB[k].fin+40) mov = 1;
     for (const e of CL) if (llega[e] && t-llega[e] < 800) mov = 1;
     const par = q ? 0 : 1, gx = mx*par, gy = my*par; if (Math.abs(gx-V.px)+Math.abs(gy-V.py) > .0015) { V.px = cerca(V.px, gx, 1-Math.exp(-dt*4)); V.py = cerca(V.py, gy, 1-Math.exp(-dt*4)); mov = 1; } if (!arr.on && Math.abs(V.arr) > .02) { V.arr *= Math.exp(-dt*2.4); mov = 1; } if (arr.on) mov = 1;
     const vis = visible(y); if (raiz.dataset.escena !== (vis ? '1' : '0')) raiz.dataset.escena = vis ? '1' : '0';
     if (!vis) return; if (mov) ultMov = t; { const c = mov || t-ultMov < 160 ? 1 : 0; if (c !== corre) { corre = c; if (esc < 1) { dpr = densidad(); m.talla(W, H, dpr); sucio = true; } } }
     if (!mov && !sucio) return; sucio = false;
-    const g = Math.abs(V.g-Math.round(V.g)), p = { ...act }, amp = act.redv > .4 ? .35 : act.vec < .5 ? .7 : .42;
-    m.dibujar(estado(p, { d: 1+.055*Math.sin(Math.PI*Math.min(.5, g))*act.foc, yaw: (V.px*4.6+V.arr)*amp, pitch: -V.py*1.5*amp })); etiqueta(p);
+    const g = Math.abs(V.g-Math.round(V.g)), p = { ...act }, amp = act.redv > .4 ? .35 : act.vec < .5 ? .7 : .42, ex = { d: 1+.055*Math.sin(Math.PI*Math.min(.5, g))*act.foc, yaw: (V.px*4.6+V.arr)*amp+clamp(V.g-V.s, -.8, .8)*GIRO*act.foc*(1-clamp(act.rep*2)), pitch: -V.py*1.5*amp };
+    m.dibujar(estado(p, ex)); etiqueta(p);
     const os = p.noche > .5; if (os !== tono) { tono = os; raiz.dataset.tono = os ? 'noche' : 'dia'; } const vo = p.velo.toFixed(2); if (vo !== vPrev) { vPrev = vo; raiz.style.setProperty('--velo', vo); }
-    if (mov && real > .042 && real < .5) { if (++lento > 20 && esc > .6) { esc *= .82; lento = 0; dpr = densidad(); m.talla(W, H, dpr); sucio = true; m.dibujar(estado(p, { d: 1+.055*Math.sin(Math.PI*Math.min(.5, g))*act.foc, yaw: (V.px*4.6+V.arr)*amp, pitch: -V.py*1.5*amp })); } } else lento = Math.max(0, lento-.5);
+    if (mov && real > .042 && real < .5) { if (++lento > 20 && esc > .6) { esc *= .82; lento = 0; dpr = densidad(); m.talla(W, H, dpr); sucio = true; m.dibujar(estado(p, ex)); } } else lento = Math.max(0, lento-.5);
   }
   function reposo(y) { let b = 0, d = 1e9; for (const at of [0, yy.paso, yy.fin, yy.areas, yy.areas+yy.hareas-H, yy.red+Math.max(0, yy.hred-H)*.5]) { if (Math.abs(at-y) < d) { d = Math.abs(at-y); b = at; } } return b; }
   function visible(y) { for (const k of ['inicio', 'areas', 'red']) if (y+H > yy[k]-2 && y < yy[k]+yy['h'+k]+2) return true; return false; }
@@ -119,7 +147,7 @@ async function montar(o) {
   medir(); llega[CL[inicio]] = -1e4; raf = requestAnimationFrame(t => { ult = t; cuadro(t); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => vivo && medir());
   return {
-    foto(k, g, w, h, cambio={}) { const W1 = W, H1 = H; W = w; H = h; const im = m.foto(estado({ ...BASE, ...enc.inicio, vec: 0, foc: 0, ori: 0, sx: 0, sy: 0, ...(enc[k]||{}), ...cambio }, { foto: 1, g }), w, h), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(im, 0, 0); W = W1; H = H1; sucio = true; return c; },
+    foto(k, g, w, h, cambio={}) { const W1 = W, H1 = H; W = w; H = h; const im = m.foto(estado({ ...BASE, ...enc.inicio, vec: 0, foc: 0, ori: 0, sx: 0, sy: 0, ...(enc[k]||{}), ...cambio }, { foto: 1, g, firma: cambio.firma, yaw: cambio.gira||0 }), w, h), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(im, 0, 0); W = W1; H = H1; sucio = true; return c; },
     area(i) { S.area = i; sucio = true; }, medir, resto, estado: { V, S }
   };
 }

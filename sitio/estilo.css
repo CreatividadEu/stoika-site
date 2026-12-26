@@ -69,8 +69,13 @@ position:relative;font-family:Alliance,"Helvetica Neue",Helvetica,Arial,sans-ser
 .clientes h3{display:grid;place-items:center;font-size:var(--L);height:1.46em;margin-top:.44em}.clientes h3 img{display:block;height:calc(var(--k)*1em);width:auto}
 .tu-logo{display:grid;place-items:center;height:1.76em;padding:0 .8em;font-size:.6em;font-weight:400;letter-spacing:-.04em;border-radius:6px;outline:1.5px dashed var(--senal);outline-offset:-1px}
 .clientes ol{display:grid;list-style:none;margin:0;padding:0}
-.clientes li{grid-area:1/1;opacity:0;transform:translateY(12px);transition:opacity .22s ease,transform 0s .24s}
-.clientes li[data-on="1"]{opacity:1;transform:none;transition:opacity .5s ease .16s,transform .8s var(--sale) .16s}
+/* el texto viaja en el mismo eje que las maquetas: el que sale se va hacia donde va el mundo, el que llega entra del otro lado; logo, que hicimos y lugar, escalonados */
+.clientes{--paso-x:clamp(18px,2.1vw,34px)}.clientes li{grid-area:1/1}
+.clientes li>*,.clientes li p>span{opacity:0;transform:translate3d(calc(var(--d,1)*var(--paso-x)),0,0);transition:none}
+.clientes li p>span{transform:translate3d(calc(var(--d,1)*var(--paso-x)*.6),0,0)}
+.clientes li[data-fuera="1"]>*{transform:translate3d(calc(var(--d,1)*var(--paso-x)*-.62),0,0);transition:opacity .16s ease,transform .26s cubic-bezier(.4,0,1,1)}
+.clientes li[data-on="1"]>*,.clientes li[data-on="1"] p>span{opacity:1;transform:none;transition:opacity .42s ease var(--r,.13s),transform .62s var(--sale) var(--r,.13s)}
+.clientes li[data-fuera="1"] p>span{opacity:1;transform:none}.clientes li[data-on="1"]>p{--r:.2s}.clientes li[data-on="1"] p>span{--r:.28s}
 .clientes p{margin:clamp(14px,2.7vh,30px) auto 0;font-weight:500;font-size:clamp(1.1rem,min(1.42vw,2.5vh),1.5rem);line-height:1.24;letter-spacing:-.022em;text-wrap:balance}.clientes p>span{display:block;margin-top:.42em;font-weight:400;font-size:.8em;letter-spacing:-.008em;color:var(--tx2)}
 .indice{position:absolute;left:var(--g);right:var(--g);bottom:clamp(14px,3vh,30px);display:grid;grid-template-columns:minmax(120px,.92fr) 7fr;gap:0 clamp(12px,1.4vw,24px);max-width:1840px;margin:0 auto}
 .st .sigue{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:11px 0 6px;min-height:62px;border-top:1px solid var(--ln);font-size:13.5px;line-height:1.3;color:var(--tx2);transition:color .3s}.sigue:hover{color:var(--tx)}
@@ -83,7 +88,7 @@ position:relative;font-family:Alliance,"Helvetica Neue",Helvetica,Arial,sans-ser
 .indice ul{display:grid;grid-template-columns:repeat(var(--n,7),minmax(0,1fr));gap:0 clamp(8px,1vw,18px)}
 .indice li button{position:relative;display:block;width:100%;padding:11px 0 6px;min-height:62px;border-top:1px solid var(--ln)}
 .indice li button::before,.h-lista button::before{content:"";position:absolute;left:0;right:0;top:-1.5px;height:2px;background:var(--tx);transform:scaleX(var(--pr,0));transform-origin:0 50%;opacity:0;transition:opacity .4s}
-.indice li button::before{opacity:1;transition:transform .8s cubic-bezier(.33,0,.67,1),background .5s ease}.indice button[data-ya="1"]:not([data-on="1"])::before{background:rgba(11,11,12,.34)}
+.indice li button::before{opacity:1;transition:background .5s ease}.indice button[data-ya="1"]:not([data-on="1"])::before{background:rgba(11,11,12,.34)}
 .h-lista button[aria-current="true"]::before{opacity:1}
 .indice button>b,.indice button>span{display:block;color:#605f59;transition:color .5s ease}
 .indice button>b{font-weight:500;font-size:16px;line-height:1.25;letter-spacing:-.022em}.indice button>span{margin-top:1px;font-size:13.5px;line-height:1.3}

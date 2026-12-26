@@ -188,13 +188,19 @@ function vitrina(m) {
   const { gl, H, FONDO, programa, buf, vao, at, tex, quad, P: PG } = m, M = {}, T = {};
   const pal = new Float32Array(NP*4), emi = new Float32Array(NP); PAL.forEach((q, i) => { pal.set([q[1], q[2], q[3], q[4]], i*4); emi[i] = q[5]; });
   const pro = programa([H+`layout(location=0) in vec4 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aE;layout(location=3) in vec4 aF;
-uniform mat4 uVP;uniform vec3 uPos;out vec3 vW,vN,vQ;out vec4 vE,vF;flat out int vK;
-void main(){vec3 p=aP.xyz/${S.toFixed(1)};vW=p;vN=aN.xyz;vE=aE;vF=aF;vK=int(aP.w+.5);vQ=p+uPos;gl_Position=uVP*vec4(vQ,1.);}`,
-H+FONDO+`in vec3 vW,vN,vQ;in vec4 vE,vF;flat in int vK;uniform sampler2D uL;uniform bool uVert;uniform vec4 uPal[${NP}];uniform float uEmi[${NP}];uniform vec3 uEye,uDia,uInt;uniform float uMarca,uNoche,uLuz,uNiebla,uOrilla,uFund;uniform vec4 uLosa;out vec4 o;
+uniform mat4 uVP;uniform vec3 uPos;uniform vec4 uGiro;uniform bool uVert;out vec3 vW,vN,vQ;out vec4 vE,vF;flat out int vK;
+void main(){vec3 p=aP.xyz/${S.toFixed(1)},n=aN.xyz;int k=int(aP.w+.5);vW=p;
+if(uGiro.w!=0.){vec2 d=p.xy-uGiro.xy;if(dot(d,d)<uGiro.z&&(uVert?(k!=${IX('yeso')}&&p.z<2.1):(p.z>.41&&p.z<.48))){float c=cos(uGiro.w),s=sin(uGiro.w);p.xy=uGiro.xy+vec2(c*d.x-s*d.y,s*d.x+c*d.y);n.xy=vec2(c*n.x-s*n.y,s*n.x+c*n.y);}}
+vN=n;vE=aE;vF=aF;vK=k;vQ=p+uPos;gl_Position=uVP*vec4(vQ,1.);}`,
+H+FONDO+`in vec3 vW,vN,vQ;in vec4 vE,vF;flat in int vK;uniform sampler2D uL;uniform bool uVert;uniform vec4 uPal[${NP}];uniform float uEmi[${NP}];uniform vec3 uEye,uDia,uInt;uniform float uMarca,uNoche,uLuz,uNiebla,uOrilla,uFund,uEnR;uniform vec4 uLosa,uEnc,uEnP,uEnQ;out vec4 o;
 const vec3 LU=vec3(.2126,.7152,.0722),BL=vec3(.845,.843,.836);
 float raya(float x,float w){float d=.5-abs(fract(x)-.5),f=fwidth(x);return (1.-smoothstep(w,w+f*1.2,d))*min(1.,w*2.4/max(f,1e-5)+.35);}
 float azar(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-void main(){vec3 A,B;if(uVert){A=vE.rgb;B=vF.rgb;}else{A=texture(uL,vec2(vE.x*.5,vE.y)).rgb;B=texture(uL,vec2(vE.x*.5+.5,vE.y)).rgb;}A*=A*1.5;B*=B*2.2;
+/* encendido: uEnc = origen y escala del recorrido del frente, uEnP = (frente, borde, filas, radial), uEnQ = (nivel apagado, cresta, cola, segundos por unidad si parpadea), uEnR = cercania */
+float enc(){if(uEnP.x>50.)return mix(uEnQ.x,1.,uEnR);vec2 r=(vW.xy-uEnc.xy)*uEnc.zw;float s=uEnP.w>.5?length(r):r.x+r.y;if(uEnP.z>.5)s=(floor(s*uEnP.z)+.5)/uEnP.z;
+float e=uEnP.x-s,on=smoothstep(0.,uEnP.y,e);if(uEnQ.w>0.){float tl=e*uEnQ.w,az=azar(vec2(floor(s*37.)+1.,5.));on*=(tl<.06||tl>.12+.10*az)?1.:.15;}
+return mix(uEnQ.x,1.,on*uEnR)*(1.+uEnQ.y*on*exp(-max(e,0.)/uEnQ.z));}
+void main(){float lz=uLuz*enc();vec3 A,B;if(uVert){A=vE.rgb;B=vF.rgb;}else{A=texture(uL,vec2(vE.x*.5,vE.y)).rgb;B=texture(uL,vec2(vE.x*.5+.5,vE.y)).rgb;}A*=A*1.5;B*=B*2.2;
 vec4 pm=uPal[vK];float em=uEmi[vK];bool osc=vK==${IX('tinta')}||vK==${IX('cristal')},luz=vK==${IX('luz')}||vK==${IX('luzf')},yo=vK==${IX('senal')};float q=yo?1.:uMarca;
 vec3 N=normalize(vN);
 if(vK==${IX('baldosin')}){vec2 u=abs(N.z)>.6?vW.xy*vec2(9.,9.):vec2((abs(N.x)>abs(N.y)?vW.y:vW.x)*9.,vW.z*4.6);vec2 f=fwidth(u);float v=1.-smoothstep(.25,.75,max(f.x,f.y));float h=azar(floor(u)+floor(vec2(N.x*3.,N.y*5.)));vec2 g=min(fract(u),1.-fract(u));float j=1.-smoothstep(.02,.02+max(f.x,f.y)+.03,min(g.x,g.y*2.));pm.rgb*=mix(1.,.90+.20*h,v);pm.rgb=mix(pm.rgb,pm.rgb*1.16+.03,j*v*.6);}
@@ -203,11 +209,11 @@ vec3 alb=mix(osc?vec3(.50,.505,.51):BL,pm.rgb,q);
 if(vK==${IX('base')}&&N.z>.9){float d=step(uLosa.x,vW.x)*step(vW.x,uLosa.y)*step(uLosa.z,vW.y)*step(vW.y,uLosa.w);alb*=1.-.10*clamp(raya(vW.x/1.68,.0035)+raya((vW.y+.05)/1.75,.0032),0.,1.)*(1.-d);}
 float l=dot(A,LU);A*=pow(max(l,1e-4),.42);float lA=dot(A,LU);A=mix(vec3(lA),A,.35+.65*q);B=mix(vec3(dot(B,LU)),B,q);
 A*=1.-.05*smoothstep(7.,-8.,vW.x)-.045*(1.-smoothstep(-.5,5.,vW.z))-.085*smoothstep(-3.,6.,vW.x)*clamp(-N.y,0.,1.);
-vec3 c=alb*(A*uDia+B*uInt*uLuz);
+vec3 c=alb*(A*uDia+B*uInt*lz);
 vec3 V=normalize(uEye-vQ);if(dot(N,V)<0.)N=-N;float nv=clamp(dot(N,V),0.,1.),br=pm.a*mix(.3,1.,q),F=.04+.96*pow(1.-nv,5.);vec3 R=reflect(-V,N);
-float cie=mix(.34,.92,smoothstep(-.10,.75,R.z)),caja=smoothstep(.80,.95,dot(R,vec3(.497,-.417,.761)));vec3 env=(vec3(cie)+2.2*caja)*uDia*smoothstep(0.,.5,lA)+B*uInt*uLuz*(.55+1.1*smoothstep(.45,.8,R.z));
+float cie=mix(.34,.92,smoothstep(-.10,.75,R.z)),caja=smoothstep(.80,.95,dot(R,vec3(.497,-.417,.761)));vec3 env=(vec3(cie)+2.2*caja)*uDia*smoothstep(0.,.5,lA)+B*uInt*lz*(.55+1.1*smoothstep(.45,.8,R.z));
 float ref=min(1.,F*br*1.35);c=c*(1.-ref)+env*ref;
-if(em>0.){vec3 e=luz?mix(vec3(1.),vec3(1.,.93,.82),uNoche):mix(vec3(.8),pm.rgb,q);c+=e*em*mix(.22,1.12,uNoche)*uLuz;}else if(em<0.)c+=pm.rgb*(-em)*uNoche*uLuz*q*mix(.70,1.,clamp(-N.y,0.,1.));
+if(em>0.){vec3 e=luz?mix(vec3(1.),vec3(1.,.93,.82),uNoche):mix(vec3(.8),pm.rgb,q);c+=e*em*mix(.22,1.12,uNoche)*lz;}else if(em<0.)c+=pm.rgb*(-em)*uNoche*lz*q*mix(.70,1.,clamp(-N.y,0.,1.));
 if(yo)c+=pm.rgb*.55*uNoche;
 if(uFund>.5&&gr(gl_FragCoord.xy)+.5<smoothstep(.10,.92,uNiebla))discard;float x=gl_FragCoord.x/uRes.x,or=uOrilla*(1.-smoothstep(.0,.20,min(x,1.-x)));o=vec4(mix(tono(c),fondo(),clamp(uNiebla+or,0.,1.)),1.);}`]);
   /* huella en el suelo: sombra que multiplica y luz que se suma */
@@ -244,14 +250,16 @@ vec3 d=c*(uDia*1.0+uInt*uLuz*uAmb)+c*uEmi*uNoche*uLuz;d=mix(d,vec3(1.,.97,.92)*u
   }
   const comunes = (logos, suelo) => { if (logos) T.lg = tex(logos, { mip: 1 }); if (suelo) T.su = tex(suelo); };
 
-  /* ---------- dibujo. cada ejemplar: { k, x, y, marca, luz, niebla } */
+  /* ---------- dibujo. cada ejemplar: { k, x, y, marca, luz, niebla } y, si esta encendiendo, fir: { enc, enp, enq, rampa, giro } */
+  const E0 = [0, 0, 0, 0], E1 = [99, 1, 0, 0], E2 = [1, 0, 1, 0];
   const vis = L => L.filter(e => M[e.k] && (e.niebla||0) < .995);
   function opaco(L, s, cur, usar, pon, z) {
     L = vis(L); if (!L.length) return; const or = s.orilla||0; let u;
     if (T.su) { u = usar(huella); gl.bindVertexArray(quad.v); pon(u.uT, 0, T.su); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.SRC_ALPHA); gl.depthMask(false); gl.uniform3f(u.uG, 0, 1.7, 30); gl.uniform3fv(u.uInt, z.inte); gl.uniform1f(u.uNoche, s.noche);
-      for (const e of L) { const c = CELDA[e.k]; gl.uniform2f(u.uC, c%5, Math.floor(c/5)); gl.uniform3f(u.uPos, e.x, e.y, 0); gl.uniform1f(u.uLuz, e.luz??1); gl.uniform1f(u.uVis, e.huella ?? (s.funde ? 1-smooth(0, .7, e.niebla||0) : 1-(e.niebla||0))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.depthMask(true); gl.disable(gl.BLEND); }
+      for (const e of L) { const c = CELDA[e.k]; gl.uniform2f(u.uC, c%5, Math.floor(c/5)); gl.uniform3f(u.uPos, e.x, e.y, 0); gl.uniform1f(u.uLuz, e.luzM??e.luz??1); gl.uniform1f(u.uVis, e.huella ?? (s.funde ? 1-smooth(0, .7, e.niebla||0) : 1-(e.niebla||0))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.depthMask(true); gl.disable(gl.BLEND); }
     u = usar(pro); gl.uniform4fv(u.uPal, pal); gl.uniform1fv(u.uEmi, emi); gl.uniform3fv(u.uEye, cur.eye); gl.uniform3fv(u.uDia, z.dia); gl.uniform3fv(u.uInt, z.inte); gl.uniform1f(u.uNoche, s.noche); gl.uniform1f(u.uOrilla, or); gl.uniform1f(u.uFund, s.funde ? 1 : 0);
-    for (const e of L) { const q = M[e.k]; pon(u.uL, 0, q.luz); gl.uniform3f(u.uPos, e.x, e.y, 0); gl.uniform1f(u.uMarca, e.marca??1); gl.uniform1f(u.uLuz, e.luz??1); gl.uniform1f(u.uNiebla, e.niebla||0); gl.uniform4f(u.uLosa, ...q.losa);
+    for (const e of L) { const q = M[e.k], f = e.fir; pon(u.uL, 0, q.luz); gl.uniform3f(u.uPos, e.x, e.y, 0); gl.uniform1f(u.uMarca, e.marca??1); gl.uniform1f(u.uLuz, e.luz??1); gl.uniform1f(u.uNiebla, e.niebla||0); gl.uniform4f(u.uLosa, ...q.losa);
+      gl.uniform4fv(u.uEnc, f ? f.enc : E0); gl.uniform4fv(u.uEnP, f ? f.enp : E1); gl.uniform4fv(u.uEnQ, f ? f.enq : E2); gl.uniform1f(u.uEnR, f ? f.rampa : 1); gl.uniform4fv(u.uGiro, f && f.giro || E0);
       if (!e.sinBase) { gl.uniform1i(u.uVert, 0); gl.bindVertexArray(q.map.v); gl.drawElements(gl.TRIANGLES, q.map.n, gl.UNSIGNED_SHORT, 0); } if (e.k !== 'tuyo' || (s.figura??1) > .5) { gl.uniform1i(u.uVert, 1); gl.bindVertexArray(q.ver.v); gl.drawElements(gl.TRIANGLES, q.ver.n, gl.UNSIGNED_SHORT, 0); } }
   }
   function encima(L, s, cur, usar, pon, z, w, h) {
@@ -259,7 +267,7 @@ vec3 d=c*(uDia*1.0+uInt*uLuz*uAmb)+c*uEmi*uNoche*uLuz;d=mix(d,vec3(1.,.97,.92)*u
     const tu = s.plano2 > .01 && s.tuyo; if (tu && !(tu.niebla > .98)) { const px = 2*s.cam.d*Math.tan(s.cam.fov*RAD/2)/h; u = usar(pLin); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform3f(u.uPos, tu.x, tu.y, 0); gl.uniform1f(u.uNoche, s.noche); gl.uniform1f(u.uNiebla, tu.niebla||0); gl.uniform1f(u.uOrilla, or); gl.uniform1f(u.uVis, s.plano2*mix(1, .85, s.noche)); gl.uniform1f(u.uZ, .3045); gl.uniform1f(u.uG, Math.max(.014, px*.62)); gl.uniform1f(u.uAv, (tu.trazo??1)*LT); gl.bindVertexArray(vLin.v); gl.drawElements(gl.TRIANGLES, vLin.n, gl.UNSIGNED_SHORT, 0);
       const c = s.contorno||0; if (c > .01) { gl.uniform1f(u.uAv, 1); gl.uniform1f(u.uVis, c); gl.uniform1f(u.uZ, .3045); gl.uniform1f(u.uG, Math.max(.10, px*2.4)); gl.bindVertexArray(vCon.v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, vCon.n); } }
     if (T.lg) { u = usar(marca); gl.bindVertexArray(quad.v); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); pon(u.uL, 0, T.lg); gl.uniform3fv(u.uDia, z.dia); gl.uniform3fv(u.uInt, z.inte); gl.uniform1f(u.uNoche, s.noche); gl.uniform1f(u.uOrilla, or);
-      for (const e of L) { const v = (e.marca??1)*(e.marca??1)*(s.funde ? 1-smooth(.02, .6, e.niebla||0) : 1); if (v < .01) continue; for (const g of M[e.k].logos) { const [i, a, em] = LG[g.k]; gl.uniform3f(u.uPos, e.x, e.y, 0); gl.uniform4f(u.uQ, g.p[0], g.p[1], g.p[2], g.p[5]); gl.uniform2f(u.uT, g.p[3], g.p[4]); gl.uniform4f(u.uUV, ...g.uv); gl.uniform1f(u.uInv, i); gl.uniform1f(u.uAmb, a); gl.uniform1f(u.uEmi, em); gl.uniform1f(u.uLuz, e.luz??1); gl.uniform1f(u.uVis, v); gl.uniform1f(u.uNiebla, e.niebla||0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } } }
+      for (const e of L) { const v = (e.marca??1)*(e.marca??1)*(s.funde ? 1-smooth(.02, .6, e.niebla||0) : 1); if (v < .01) continue; for (const g of M[e.k].logos) { const [i, a, em] = LG[g.k]; gl.uniform3f(u.uPos, e.x, e.y, 0); gl.uniform4f(u.uQ, g.p[0], g.p[1], g.p[2], g.p[5]); gl.uniform2f(u.uT, g.p[3], g.p[4]); gl.uniform4f(u.uUV, ...g.uv); gl.uniform1f(u.uInv, i); gl.uniform1f(u.uAmb, a); gl.uniform1f(u.uEmi, em); gl.uniform1f(u.uLuz, e.luzM??e.luz??1); gl.uniform1f(u.uVis, v); gl.uniform1f(u.uNiebla, e.niebla||0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } } }
     const og = x => { const a = x/(w||1); return a; };
     for (const e of L) { const q = M[e.k]; if (!q.vid) continue; gl.bindVertexArray(q.vid.v); const nb = clamp((e.niebla||0)+(e.lado||0)*or);
       if (q.vid.tn) { u = usar(tinte); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.uniform3f(u.uPos, e.x, e.y, 0); const f = (e.marca??1)*(1-nb); gl.uniform3f(u.uC, ...[1, 2, 3].map(i => mix(1, Math.pow(q.tin[i], 1/2.2), f))); gl.drawArrays(gl.TRIANGLES, q.vid.t0, q.vid.tn); }
@@ -278,9 +286,23 @@ const Q = window.Maqueta, { clamp, mix, smooth } = Q, RAD = Math.PI/180, CL = Q.
 const D0 = [.960,.957,.948], D1 = [.902,.898,.888], N0 = [.047,.046,.049], N1 = [.030,.031,.036];
 const BASE = { tx:0, ty:0, tz:2.6, d:30, yaw:0, pitch:2.2, fov:22, sx:0, sy:0, noche:0, redv:0, onda:-60, inte:.42, n0:230, n1:620, velo:0, vit:1, gx:1, rep:0, vec:1, foc:0, ori:0, con:0, lat:1 };
 const PARAMS = Object.keys(BASE), CERO = [0, 0, 0, 0, 0];
-const PSI = -33, CS = Math.cos(PSI*RAD), SN = Math.sin(PSI*RAD), PH = 20.6, PX = 20;
+const PSI = -33, CS = Math.cos(PSI*RAD), SN = Math.sin(PSI*RAD), PH = 20.6, PX = 20, GIRO = 9;
 const lugar = (j, r) => [mix(j*PH*CS, j*PX, r), mix(j*PH*SN, 0, r)], mod = i => ((i%N)+N)%N;
 const suave = u => u*u*u*(u*(u*6-15)+10), sale = u => 1-Math.pow(1-u, 4);
+/* cada tienda enciende a su manera cuando la camara llega. o = donde nace la luz, s = hacia donde corre (una unidad = todo el local), v = locales por segundo,
+   w = borde del frente, n = filas que prenden de golpe, rad = en circulo, amp y cola = la cresta que deja el frente, parp = cada fila parpadea como un tubo */
+const FIRMA = {
+  totto:      { o: [0, 0],        s: [0, 1/6.4],        v: 1.55, w: .30, amp: 2.0, cola: .20 },                    // de la puerta al fondo
+  cremhelado: { o: [0, 3.2],      s: [1/7, 1/7],        v: 2.4,  w: .04, n: 1, rad: 1, amp: 1.8, cola: .5, parp: 1 }, // el letrero entero, con un parpadeo
+  frida:      { o: [-5, 0],       s: [1/10, 0],         v: 1.15, w: .03, n: 8, amp: 2.3, cola: .11 },               // los globos, uno a uno
+  sodexo:     { o: [0, 6.4],      s: [0, -1/6.4],       v: .95,  w: .03, n: 4, amp: 2.6, cola: .16, parp: 1 },       // filas de tubos, de la cocina a la puerta
+  beiked:     { o: [0, 5.9],      s: [1/7.2, 1/7.2],    v: 1.25, w: .34, rad: 1, amp: 2.1, cola: .22 },             // el horno calienta la sala
+  saju:       { o: [5, 0],        s: [-1/10, 0],        v: 1.35, w: .30, amp: 2.1, cola: .20 },                     // un barrido por la pared de gafas
+  dolcefina:  { o: [-3.6, 1.35],  s: [1/9.6, 1/9.6],    v: 1.2,  w: .32, rad: 1, amp: 2.3, cola: .22 },             // desde la puerta de la esquina
+  tucarro:    { o: [.05, 3.05],   s: [1/6.2, 1/6.2],    v: 3.2,  w: .25, rad: 1, amp: 0.9, cola: .2, flash: [.78, 1.95, 3.12], giro: { c: [.05, 3.05], r: 2.6, de: .45, dur: 3.9 } }   // sesion de fotos: la plataforma da la vuelta y disparan los flashes
+};
+for (const k in FIRMA) { const F = FIRMA[k]; F.fin = (1+F.w+5*F.cola)/F.v; if (F.flash) F.fin = Math.max(F.fin, F.flash[F.flash.length-1]+.7); if (F.giro) F.fin = Math.max(F.fin, F.giro.de+F.giro.dur+.05); }
+const NADA = [0, 0, 0, 0], ABIERTA = [99, 1, 0, 0], LUZ = { tucarro: 'tucarro-2' };   // mapas de luz rehechos: nombre nuevo, porque los anteriores quedan 30 dias en la memoria del navegador
 
 /* encuadres de reposo */
 function encuadres(w, h, H, C, col, alto) {
@@ -309,7 +331,7 @@ async function montar(o) {
   const { lienzo, raiz, url, guia } = o, quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches; let vivo = true;
   const J = async u => (await Q.carga(u)).json(), m = Q.crear(lienzo, {}); if (!m || typeof DecompressionStream === 'undefined') return null;
   const X = Q.vitrina(m), llega = {}; let sucio = true, Z = null; const inicio = 1;
-  const trae = async k => { const [d, i] = await Promise.all([J(url+k+'.json'), Q.imagen(url+k+'.jpg')]); if (vivo) { await X.pon1(k, d, i); llega[k] = performance.now(); sucio = true; } };
+  const trae = async k => { const [d, i] = await Promise.all([J(url+k+'.json'), Q.imagen(url+(LUZ[k]||k)+'.jpg')]); if (vivo) { await X.pon1(k, d, i); llega[k] = performance.now(); sucio = true; } };
   await Promise.all([Promise.all([Q.imagen(url+'logos-2.webp'), Q.imagen(url+'suelo-2.jpg')]).then(([a, b]) => X.comunes(a, b)), trae(CL[inicio])]);
   const resto = (async () => {
     await Promise.all([trae(CL[2]), trae(CL[0])]); for (let i=3;i<N;i+=2) await Promise.all([trae(CL[i]), i+1 < N ? trae(CL[i+1]) : 0]);
@@ -318,7 +340,7 @@ async function montar(o) {
 
   /* ---------- estado vivo */
   let W = 1, H = 1, dpr = 1, esc = 1, enc, cA, cB, yy = {}, act = null, ult = 0, raf = 0;
-  const S = { area: 0 }, V = { px: 0, py: 0, arr: 0, g: inicio, sel: 0, off: 0 };
+  const S = { area: 0 }, V = { px: 0, py: 0, arr: 0, g: inicio, s: inicio, sel: 0, off: 0 }, AB = {}; let ahora = 0, t0 = 0, abierta0 = 0, gAnt = inicio, sinMov = false;
   const $ = s => raiz.querySelector(s), T = { are: $('.areas .hoja'), red: $('.red-t') };
   const op = (el, v) => { if (el && el._op !== (v = v.toFixed(2))) { el._op = v; el.style.opacity = v; el.style.visibility = v === '0.00' ? 'hidden' : ''; } };
   let yOp = null; const fin = k => yy[k]+yy['h'+k]-H;
@@ -337,10 +359,21 @@ async function montar(o) {
   /* ---------- la vitrina */
   let vuelta = 0, lo = -3; const desde = c => { const j = Math.round(c); return clamp(-3, j-5, j-1); }, fija = () => { vuelta = N*Math.round(V.g/N); lo = desde(V.g-vuelta); }, rel = () => V.g-vuelta;
   const centro = (c, p) => c*(1-smooth(0, 1, p.rep)), entra = k => X.M[k] ? smooth(0, 700, performance.now()-(llega[k]||0)) : 0;
+  /* estado del encendido de una tienda: cerrada mientras se acerca, enciende al aterrizar y queda abierta hasta que se aleja */
+  function firma(k, q, p, ext) {
+    const pre = 1-.7*p.foc, F = FIRMA[k], r = { pre, rampa: smooth(.35, 1, clamp(1-q)), gan: 1, prog: 1, enc: NADA, enp: ABIERTA, enq: [pre, 0, 1, 0], giro: null }; let seg = Infinity;
+    if (ext.foto) seg = ext.firma ?? Infinity; else if (F && p.foc > .5 && p.rep < .04 && !sinMov) { const a = AB[k] || (AB[k] = { t: 0, fin: F.fin*1000 }); if (q > .66) a.t = 0; else if (!a.t && q < .085 && ahora > t0+900 && entra(k) >= 1) a.t = ahora; seg = a.t ? (ahora-a.t)/1000 : -1; }
+    if (!F || seg >= F.fin) return r;
+    if (seg < 0) { r.enp = [-9, .1, 0, 0]; r.prog = 0; return r; }
+    const fr = -.04+F.v*seg; r.enc = [F.o[0], F.o[1], F.s[0], F.s[1]]; r.enp = [fr, F.w, F.n||0, F.rad||0]; r.enq = [pre, F.amp, F.cola, F.parp ? 1/F.v : 0]; r.prog = clamp(fr);
+    if (F.flash) for (const td of F.flash) if (seg > td) r.gan += 2.0*Math.exp(-(seg-td)/.09);
+    if (F.giro) { const u = clamp((seg-F.giro.de)/F.giro.dur), e = u*u*(3-2*u); r.giro = [F.giro.c[0], F.giro.c[1], F.giro.r*F.giro.r, e >= 1 ? 0 : -2*Math.PI*e]; }
+    return r;
+  }
   function clientes(p, ext) {
     const L = [], c = ext.g ?? rel(), jc = Math.round(c), j0 = p.rep < .04 ? jc-3 : ext.g === undefined ? lo : desde(c), lejos = p.rep*smooth(.4, 1, p.noche);
     for (let j=j0;j<=j0+6;j++) { const q = Math.abs(j-c), cae = j ? mix(1, smooth(-3, -2.2, j), lejos) : 1; if (q > 2.7 && p.rep < .04) continue; const k = CL[mod(j)], [x, y] = lugar(j, p.rep), f = clamp(1-q); let nb = (1-p.vec)*smooth(.30, .96, q); nb = 1-(1-nb)*(ext.foto ? 1 : entra(k));
-      L.push({ k, x, y, marca: mix(1, smooth(.10, .95, f), p.foc)*cae, luz: mix(1, mix(.30, 1, smooth(.35, 1, f)), p.foc)*cae, niebla: nb, trazo: mix(1, smooth(.30, 1, f), p.foc), lado: q > .8 ? 1 : 0 }); }
+      const fi = firma(k, q, p, ext); L.push({ k, x, y, marca: mix(1, smooth(.10, .95, f), p.foc)*cae, luz: cae*fi.gan, luzM: cae*fi.gan*mix(fi.pre, 1, fi.rampa*fi.prog), fir: fi, niebla: nb, trazo: mix(1, smooth(.30, 1, f), p.foc), lado: q > .8 ? 1 : 0 }); }
     return L;
   }
   function estado(p, ext={}) {
@@ -357,23 +390,26 @@ async function montar(o) {
   /* ---------- bucle */
   const cerca = (a, b, k) => a+(b-a)*k; let lento = 0, tono = null, vPrev = '';
   function cuadro(t) {
-    if (!vivo) return; raf = requestAnimationFrame(cuadro); const real = (t-ult)/1000||.016, dt = Math.min(.05, real); ult = t;
-    const q = quieto(), gu = guia.lee(), y = gu.y; let mov = gu.mueve; { const a = S.area-V.sel; if (Math.abs(a) > .0005) { V.sel = q ? S.area : clamp(V.sel+Math.sign(a)*Math.min(Math.abs(a), dt/1.25)); mov = 1; } }
+    if (!vivo) return; raf = requestAnimationFrame(cuadro); const real = (t-ult)/1000||.016, dt = Math.min(.05, real); ult = t; ahora = t; if (!t0) t0 = t; if (!abierta0 && t > t0+920) { abierta0 = 1; sucio = true; }
+    const q = quieto(), gu = guia.lee(), y = gu.y; let mov = gu.mueve; sinMov = q; { const a = S.area-V.sel; if (Math.abs(a) > .0005) { V.sel = q ? S.area : clamp(V.sel+Math.sign(a)*Math.min(Math.abs(a), dt/1.25)); mov = 1; } }
     /* en un viaje largo la camara va directa de un encuadre al otro, sin recorrer lo que hay en medio */
     const ver = c => { if (q) return en(c, reposo(y)); if (!gu.viaje) return en(c, y); const a = en(c, gu.viaje.de), b = en(c, gu.viaje.a), r = {}; for (const p of PARAMS) r[p] = mix(a[p], b[p], gu.viaje.k); return r; };
     const A = ver(cA), B = ver(cB), u = suave(V.sel), des = {}; for (const p of PARAMS) des[p] = mix(A[p], B[p], u);
     if (!act) act = { ...des }; const k = q ? 1 : 1-Math.exp(-dt*(gu.mueve ? 20 : 9)); for (const p of PARAMS) { const a = des[p]-act[p]; if (Math.abs(a) > 1e-4*(1+Math.abs(des[p]))) { act[p] += a*k; mov = 1; } else act[p] = des[p]; }
     textos(y); if (arr.on !== 'desliza' && V.off) { V.off = Math.abs(V.off) < .001 ? 0 : V.off*Math.exp(-dt*5); mov = 1; }
     { const g = (q ? Math.round(gu.g) : gu.g)+V.off, s = Math.round((g-V.g)/N)*N; if (s) vuelta += s; if (g !== V.g) { V.g = g; mov = 1; } } if (act.rep < .002 && act.redv < .002) fija();
+    /* la camara llega con un giro corto que se asienta despues: un seguidor lento va detras de la posicion */
+    { const sal = V.g-gAnt; gAnt = V.g; if (Math.abs(sal) > .45) V.s += sal;   /* un salto de la pagina (barra, recarga, vuelta al anillo) no es un viaje: el seguidor salta con ella */
+      let d = V.g-V.s; if (Math.abs(d) > .8) { d = Math.sign(d)*.8; V.s = V.g-d; } if (q || Math.abs(d) < .0012) V.s = V.g; else { V.s += d*(1-Math.exp(-dt*2.6)); mov = 1; } } for (const k in AB) if (AB[k].t && t-AB[k].t < AB[k].fin+40) mov = 1;
     for (const e of CL) if (llega[e] && t-llega[e] < 800) mov = 1;
     const par = q ? 0 : 1, gx = mx*par, gy = my*par; if (Math.abs(gx-V.px)+Math.abs(gy-V.py) > .0015) { V.px = cerca(V.px, gx, 1-Math.exp(-dt*4)); V.py = cerca(V.py, gy, 1-Math.exp(-dt*4)); mov = 1; } if (!arr.on && Math.abs(V.arr) > .02) { V.arr *= Math.exp(-dt*2.4); mov = 1; } if (arr.on) mov = 1;
     const vis = visible(y); if (raiz.dataset.escena !== (vis ? '1' : '0')) raiz.dataset.escena = vis ? '1' : '0';
     if (!vis) return; if (mov) ultMov = t; { const c = mov || t-ultMov < 160 ? 1 : 0; if (c !== corre) { corre = c; if (esc < 1) { dpr = densidad(); m.talla(W, H, dpr); sucio = true; } } }
     if (!mov && !sucio) return; sucio = false;
-    const g = Math.abs(V.g-Math.round(V.g)), p = { ...act }, amp = act.redv > .4 ? .35 : act.vec < .5 ? .7 : .42;
-    m.dibujar(estado(p, { d: 1+.055*Math.sin(Math.PI*Math.min(.5, g))*act.foc, yaw: (V.px*4.6+V.arr)*amp, pitch: -V.py*1.5*amp })); etiqueta(p);
+    const g = Math.abs(V.g-Math.round(V.g)), p = { ...act }, amp = act.redv > .4 ? .35 : act.vec < .5 ? .7 : .42, ex = { d: 1+.055*Math.sin(Math.PI*Math.min(.5, g))*act.foc, yaw: (V.px*4.6+V.arr)*amp+clamp(V.g-V.s, -.8, .8)*GIRO*act.foc*(1-clamp(act.rep*2)), pitch: -V.py*1.5*amp };
+    m.dibujar(estado(p, ex)); etiqueta(p);
     const os = p.noche > .5; if (os !== tono) { tono = os; raiz.dataset.tono = os ? 'noche' : 'dia'; } const vo = p.velo.toFixed(2); if (vo !== vPrev) { vPrev = vo; raiz.style.setProperty('--velo', vo); }
-    if (mov && real > .042 && real < .5) { if (++lento > 20 && esc > .6) { esc *= .82; lento = 0; dpr = densidad(); m.talla(W, H, dpr); sucio = true; m.dibujar(estado(p, { d: 1+.055*Math.sin(Math.PI*Math.min(.5, g))*act.foc, yaw: (V.px*4.6+V.arr)*amp, pitch: -V.py*1.5*amp })); } } else lento = Math.max(0, lento-.5);
+    if (mov && real > .042 && real < .5) { if (++lento > 20 && esc > .6) { esc *= .82; lento = 0; dpr = densidad(); m.talla(W, H, dpr); sucio = true; m.dibujar(estado(p, ex)); } } else lento = Math.max(0, lento-.5);
   }
   function reposo(y) { let b = 0, d = 1e9; for (const at of [0, yy.paso, yy.fin, yy.areas, yy.areas+yy.hareas-H, yy.red+Math.max(0, yy.hred-H)*.5]) { if (Math.abs(at-y) < d) { d = Math.abs(at-y); b = at; } } return b; }
   function visible(y) { for (const k of ['inicio', 'areas', 'red']) if (y+H > yy[k]-2 && y < yy[k]+yy['h'+k]+2) return true; return false; }
@@ -391,7 +427,7 @@ async function montar(o) {
   medir(); llega[CL[inicio]] = -1e4; raf = requestAnimationFrame(t => { ult = t; cuadro(t); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => vivo && medir());
   return {
-    foto(k, g, w, h, cambio={}) { const W1 = W, H1 = H; W = w; H = h; const im = m.foto(estado({ ...BASE, ...enc.inicio, vec: 0, foc: 0, ori: 0, sx: 0, sy: 0, ...(enc[k]||{}), ...cambio }, { foto: 1, g }), w, h), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(im, 0, 0); W = W1; H = H1; sucio = true; return c; },
+    foto(k, g, w, h, cambio={}) { const W1 = W, H1 = H; W = w; H = h; const im = m.foto(estado({ ...BASE, ...enc.inicio, vec: 0, foc: 0, ori: 0, sx: 0, sy: 0, ...(enc[k]||{}), ...cambio }, { foto: 1, g, firma: cambio.firma, yaw: cambio.gira||0 }), w, h), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(im, 0, 0); W = W1; H = H1; sucio = true; return c; },
     area(i) { S.area = i; sucio = true; }, medir, resto, estado: { V, S }
   };
 }

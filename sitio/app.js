@@ -7,14 +7,15 @@ let M = null, relieve = null;
 /* version ligera solo con ahorro de datos, o en un celular con conexion 2G: en un computador esa estimacion falla a menudo */
 const red = navigator.connection, ahorro = !!red && (red.saveData || (matchMedia('(pointer: coarse)').matches && /2g/.test(red.effectiveType || '')));
 
-/* ---------- recorrido: la portada y siete paradas en un mismo encuadre. Un gesto, un cliente; la seccion siguiente llega despues del ultimo.
+/* ---------- recorrido: la portada y una parada por cliente en un mismo encuadre. Un gesto, un cliente; la seccion siguiente llega despues del ultimo.
    La posicion de la pagina es la unica verdad: la escena, los textos y el indice salen de ella. */
 const txt = $('.ini-texto'), cta = $('.ini-cta'), pin = $('.inicio .pin'), retrato = $('#retrato'), cli = $('.clientes'), ind = $('.indice'), fichas = $$('.clientes li'), marcas = $$('[data-ir]'), sigue = $('#sigue'), sigueT = $('#sigue-t');
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), tramo = (a, b, v) => { v = lim((v - a) / (b - a)); return v * v * (3 - 2 * v); }, UL = marcas.length;
-const facil = u => u * u * (3 - 2 * u); /* el "easy ease" de siempre: sale y llega despacio */
+const facil = u => u * u * (3 - 2 * u); /* viajes largos: salen y llegan despacio */
+const OM = 7.4; /* rigidez del paso entre clientes, en 1/s: medio camino a los 0,23 s, el 95 % a los 0,64 s y el resto es aterrizaje */
 const R = {
   y: 0, P: 1, fin: 7, sig: 8, H: 1, anim: null, cola: 0, previo: 0, fijo: 0,
-  medir() { const en = this.y > 0 && this.y < this.sig + 2 && !this.anim ? this.cerca(this.y) : -1; this.H = pin.clientHeight; this.sig = $('#areas').getBoundingClientRect().top + scrollY; this.fin = this.sig - this.H; this.P = this.fin / UL; if (en > 0 && this.listo) this.pon(this.parada(en)); this.listo = 1; this.pinta(); },
+  medir() { const en = this.y > 0 && this.y < this.sig + 2 && !this.anim ? this.cerca(this.y) : -1; this.H = pin.clientHeight; this.sig = $('#areas').getBoundingClientRect().top + scrollY; this.fin = this.sig - this.H; this.P = this.fin / UL; if (this.anim && this.anim.res) this.anim.a = this.parada(this.anim.i); if (en > 0 && this.listo) this.pon(this.parada(en)); this.listo = 1; this.pinta(); },
   parada(i) { return i > UL ? this.sig : i * this.P; },
   cerca(y) { return y > this.fin ? (y - this.fin > this.H * .5 ? UL + 1 : UL) : Math.round(y / this.P); },
   /* cliente que toca a cada altura: 1 en la portada y en la primera parada, UL el hueco libre, UL+1 otra vez el primero para la seccion siguiente */
@@ -22,14 +23,21 @@ const R = {
   pon(y) { this.y = y; scrollTo({ top: y, behavior: 'instant' }); },
   ve(y, dur, viaje) { const de = this.anim ? this.y : scrollY; if (Math.abs(y - de) < 1) return; let g0 = this.gv === undefined ? this.g(de) : this.gv, g1 = this.g(y); if (viaje) { if (y >= this.sig || y < this.P) while (g1 - g0 > UL / 2) g1 -= UL; while (g0 - g1 > UL / 2 && (y >= this.sig || y < this.P)) g1 += UL; }
     this.anim = { de, a: y, t: performance.now(), dur: quieto ? 1 : dur, viaje, g0, g1, i: this.cerca(y) }; this.y = de; freno(true); requestAnimationFrame(tic); },
-  paso(d) { if (this.anim) { this.cola = d; return; } const i = this.cerca(scrollY), n = lim(i + d, 0, UL + 1); if (n !== i) this.ve(this.parada(n), n > UL || i > UL ? 1150 : 1000); },
-  lee() { const a = this.anim; if (!a) { this.gv = undefined; return { y: this.y, g: this.g(this.y), mueve: 0 }; } const k = facil(lim((performance.now() - a.t) / a.dur)); this.gv = a.viaje ? a.g0 + (a.g1 - a.g0) * k : this.g(this.y); return { y: this.y, g: this.gv, mueve: 1, viaje: a.viaje ? { de: a.de, a: a.a, k } : null }; },
+  /* de un cliente al siguiente va un resorte: sale en el acto, aterriza suave y, si llega otro gesto en vuelo, cambia de destino sin frenar */
+  vuela(n) { const y = this.parada(n), a = this.anim, t = performance.now(); if (quieto) { this.ve(y, 1); return; } if (a && a.res) { a.i = n; a.a = y; a.t = t; a.n++; return; } if (a) return;
+    const de = scrollY; if (Math.abs(y - de) < 1) return; this.anim = { res: 1, de, a: y, v: 0, t, u: 0, i: n, n: 0, w: n > UL || de > this.fin + 1 ? OM * 1.12 : OM }; /* entrar y salir del recorrido es un tramo mas largo: un poco mas firme, para que dure lo mismo */ this.y = de; freno(true); requestAnimationFrame(tic); },
+  /* en vuelo el destino nunca se adelanta mas de un cliente al que viene: se pasa por todos */
+  paso(d) { const a = this.anim; if (a && !a.res) { this.cola = d; return; } const i = a ? a.i : this.cerca(scrollY); let n = lim(i + d, 0, UL + 1);
+    if (a) { const c = this.y <= this.fin ? this.y / this.P : UL + (this.y - this.fin) / (this.sig - this.fin); n = d > 0 ? Math.min(n, Math.floor(c + .001) + 2) : Math.max(n, Math.ceil(c - .001) - 2); }
+    if (n !== i) this.vuela(n); },
+  lee() { const a = this.anim; if (!a) { this.gv = undefined; return { y: this.y, g: this.g(this.y), mueve: 0 }; } if (a.res) { this.gv = this.g(this.y); return { y: this.y, g: this.gv, mueve: 1, viaje: null }; } const k = facil(lim((performance.now() - a.t) / a.dur)); this.gv = a.viaje ? a.g0 + (a.g1 - a.g0) * k : this.g(this.y); return { y: this.y, g: this.gv, mueve: 1, viaje: a.viaje ? { de: a.de, a: a.a, k } : null }; },
   pinta() {
     const y = this.y, a = this.anim, i = lim(a ? a.i : this.cerca(y), 0, UL + 1), salta = a && a.viaje && (a.i === 0 || a.i > UL) ? 0 : 1, sale = 1 - tramo(this.fin + .02 * this.H, this.fin + .30 * this.H, y);
     opaca(txt, 1 - tramo(.06, .62, y / this.P)); opaca(cta, 1 - tramo(.06, .62, y / this.P)); opaca(cli, tramo(.45, 1, y / this.P) * sale * salta, 1); opaca(ind, sale);
+    { const pg = y <= this.fin ? y / this.P : UL; for (let k = 0; k < UL; k++) { const e = marcas[k], v = lim(pg - k).toFixed(3); if (e._pr !== v) { e._pr = v; e.style.setProperty('--pr', v); } } }
     const c = lim(i, 1, UL), clave = `${c}${i > 0 ? 1 : 0}`; if (clave === this.fijo) return; this.fijo = clave;
-    fichas.forEach((f, k) => { f.dataset.on = k === c - 1 ? 1 : 0; });
-    marcas.forEach((e, k) => { const s = k === c - 1; e.dataset.on = s ? 1 : 0; e.dataset.ya = k < c - 1 ? 1 : 0; s ? e.setAttribute('aria-current', 'true') : e.removeAttribute('aria-current'); e.style.setProperty('--pr', i > 0 && k <= c - 1 ? 1 : 0); });
+    if (c - 1 !== this.ficha) { const de = this.ficha; cli.style.setProperty('--d', de === undefined || c - 1 > de ? 1 : -1); fichas.forEach((f, k) => { f.dataset.fuera = k === de ? 1 : 0; f.dataset.on = k === c - 1 ? 1 : 0; }); this.ficha = c - 1; }
+    marcas.forEach((e, k) => { const s = k === c - 1; e.dataset.on = s ? 1 : 0; e.dataset.ya = k < c - 1 ? 1 : 0; s ? e.setAttribute('aria-current', 'true') : e.removeAttribute('aria-current'); });
     sigueT.textContent = i > 0 ? `${c} de ${UL}` : 'Nuestros clientes'; if (!M) pasa(c % UL); if (estrecho.matches) { const u = $('.indice ul'), b = marcas[c - 1].parentElement; u.scrollTo({ left: b.offsetLeft - u.offsetLeft - (u.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); }
   }
 };
@@ -37,7 +45,11 @@ const opaca = (e, v, solo) => { v = v.toFixed(2); if (e._o !== v) { e._o = v; e.
 /* con barras de desplazamiento superpuestas se corta la inercia mientras dura el paso; con barra fija no, para que la pagina no salte de ancho */
 const freno = b => { if (innerWidth === document.documentElement.clientWidth || document.documentElement.style.overflow) document.documentElement.style.overflow = b ? 'hidden' : ''; };
 function tic(t) {
-  const a = R.anim; if (!a) return; const u = lim((t - a.t) / a.dur); R.pon(a.de + (a.a - a.de) * facil(u)); if (u >= 1) { R.anim = null; R.y = a.a; R.previo = a.a; freno(false); R.llega = performance.now(); } R.pinta(); if (a.fin && u >= 1) a.fin();
+  const a = R.anim; if (!a) return; let fin;
+  if (a.res) { /* amortiguado critico, integrado exacto: no depende de los cuadros por segundo */
+    const dt = a.u ? Math.min(.25, Math.max(0, (t - a.u) / 1000)) : 1 / 60, w = a.w, d = R.y - a.a, e = Math.exp(-w * dt), q = (a.v + w * d) * dt, nd = (d + q) * e; a.u = t; a.v = (a.v - w * q) * e; fin = Math.abs(nd) < .5 && Math.abs(a.v) < 12; R.pon(fin ? a.a : a.a + nd);
+  } else { const u = lim((t - a.t) / a.dur); R.pon(a.de + (a.a - a.de) * facil(u)); fin = u >= 1; }
+  if (fin) { R.anim = null; R.y = a.a; R.previo = a.a; freno(false); R.llega = performance.now(); } R.pinta(); if (a.fin && fin) a.fin();
   if (R.anim) requestAnimationFrame(tic); else if (R.cola) { const d = R.cola; R.cola = 0; if (R.y < R.sig - 1 || d < 0) R.paso(d); }
 }
 const dentroDe = (y, d) => d > 0 ? y < R.sig - 2 : y > 1 && y < R.sig + 3;
@@ -52,7 +64,7 @@ addEventListener('wheel', e => {
   const muesca = e.deltaMode === 1 || (m >= 50 && wd >= 120 && wd % 120 === 0 && Math.abs(wd - 3 * m) > 1) || W.igual > 2, sube = !muesca && vel > W.med * 1.6 + 6 && m > W.tam * 1.6 + 6, gira = d !== W.d;
   if (hueco || gira) { W.ac = W.firme = 0; W.nuevo = true; } if (sube) W.nuevo = true; if (!hueco && vel >= W.vel && m >= W.ult && m > 3) W.firme++;
   W.t = t; W.d = d; W.ult = m; W.vel = vel; W.med = hueco ? vel : W.med * .7 + vel * .3; W.tam = hueco ? m : W.tam * .7 + m * .3; if (e.cancelable) e.preventDefault();
-  if (R.anim) { const u = (performance.now() - R.anim.t) / R.anim.dur; if (!R.anim.viaje && u > .55 && (hueco || (muesca && u > .7) || (sube && vel > 30))) R.cola = d; W.ac = W.firme = 0; W.nuevo = false; return; }
+  if (R.anim) { const a = R.anim, ms = performance.now() - a.t; if (a.res) { /* con la escena en marcha el navegador junta avisos y parecen un gesto nuevo: la rueda guarda la misma espera de siempre; teclado, dedo y botones cambian el destino en el acto */ if ((ms > 550 && hueco) || (ms > (a.n ? 1000 : 550) && sube && vel > 30) || (muesca && ms > (a.n ? 1000 : 700))) R.paso(d); } else if (!a.viaje && ms > .55 * a.dur && (hueco || (muesca && ms > .7 * a.dur) || (sube && vel > 30))) R.cola = d; W.ac = W.firme = 0; W.nuevo = false; return; }
   if (!dentroDe(y, d)) { if (hueco || sube) W.traga = 0; return; }
   W.ac += v; if ((W.nuevo && Math.abs(W.ac) >= 6) || muesca || (Math.abs(W.ac) > 220 && W.firme > 5)) { W.ac = W.firme = 0; W.nuevo = false; W.traga = 1; R.paso(d); }
 }, { passive: false });
@@ -70,8 +82,8 @@ addEventListener('keydown', e => {
 /* lo que no es un gesto (barra lateral, inercia que sube desde abajo): la pagina se asienta en la parada mas cercana */
 let tAs = 0; addEventListener('scroll', () => {
   if (R.anim) return; const y = scrollY, p = R.previo; R.previo = R.y = y; R.pinta(); clearTimeout(tAs);
-  if (p >= R.sig - 2 && y < R.sig - 2 && p - y < R.H * .6) { W.traga = 1; R.ve(R.fin, 1000); return; }
-  if (y > 1 && y < R.sig - 2) tAs = setTimeout(() => { if (!R.anim && Math.abs(scrollY - R.parada(R.cerca(scrollY))) > 1.5) R.ve(R.parada(R.cerca(scrollY)), 700); }, 220);
+  if (p >= R.sig - 2 && y < R.sig - 2 && p - y < R.H * .6) { W.traga = 1; R.vuela(UL); return; }
+  if (y > 1 && y < R.sig - 2) tAs = setTimeout(() => { if (!R.anim && Math.abs(scrollY - R.parada(R.cerca(scrollY))) > 1.5) R.vuela(R.cerca(scrollY)); }, 220);
 }, { passive: true });
 marcas.forEach((e, k) => e.addEventListener('click', () => { const i = R.cerca(scrollY); R.ve(R.parada(k + 1), 900 + 260 * Math.min(3, Math.abs(k + 1 - i)), true); }));
 sigue.addEventListener('click', () => R.paso(1));
