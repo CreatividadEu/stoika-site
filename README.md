@@ -1,1 +1,15 @@
-# stoika-site
+# stoika.co
+
+Portada de Stoika: «Hacemos que las empresas vendan más y operen mejor».
+
+- `sitio/` es lo que se publica: HTML, CSS y JS sin dependencias ni build.
+- `sitio/motor.js` es el motor 3D (WebGL2). Se arma desde `fuente/guion.js` y `fuente/red.js`.
+- `sitio/m/` son las maquetas de los clientes, con su luz horneada, y las fotos fijas para cuando no hay 3D.
+- `fuente/arma.py` arma `index.html` desde `fuente/pagina.html` y la lista de casos.
+- Las fuentes Alliance No.2 no están en este repositorio porque es público. Van directas a Vercel.
+
+Enlaces directos: `stoika.co/#marketing` y `stoika.co/#operaciones` abren cada área.
+Versión sin 3D, para probarla: `stoika.co/?3d=0`.
+
+Vercel: proyecto `stoika`. Cada despliegue descarga la carpeta `sitio/` de un commit fijo de esta rama.
+La versión de febrero sigue en `main`.
