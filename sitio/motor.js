@@ -322,8 +322,10 @@ async function montar(o) {
   const op = (el, v) => { if (el && el._op !== (v = v.toFixed(2))) { el._op = v; el.style.opacity = v; el.style.visibility = v === '0.00' ? 'hidden' : ''; } };
   let yOp = null; const fin = k => yy[k]+yy['h'+k]-H;
   function textos(y) { if (y === yOp) return; yOp = y; op(T.are, smooth(yy.areas-.46*H, yy.areas-.12*H, y)); op(T.red, smooth(yy.red-.42*H, yy.red-.08*H, y)); }
-  let mx = 0, my = 0, baja = 0;
-  const densidad = () => { const d = Math.min(devicePixelRatio||1, 2), lim = 5.3e6; return (W*H*d*d > lim ? Math.sqrt(lim/(W*H)) : d)*esc; };
+  let mx = 0, my = 0, corre = 0, ultMov = 0;
+  /* quieta se dibuja una sola vez y siempre al maximo de la pantalla; en movimiento cede puntos solo si el equipo no llega a 24 cuadros por segundo.
+     Un navegador a 30 (ahorro de energia de Chrome) no es un equipo lento: ahi no se toca nada */
+  const densidad = () => { const d = Math.min(devicePixelRatio||1, 2), lim = 14.8e6; return (W*H*d*d > lim ? Math.sqrt(lim/(W*H)) : d)*(corre ? esc : 1); };
   function medir() {
     W = document.documentElement.clientWidth; H = lienzo.parentElement.clientHeight || innerHeight; const top0 = raiz.getBoundingClientRect().top, col = $('.areas .hoja');
     const r = encuadres(W, H, guia.hueco(W, H, 0), guia.hueco(W, H, 1), col.offsetLeft+col.offsetWidth, col.offsetTop); enc = r.E; yy = {};
@@ -354,7 +356,7 @@ async function montar(o) {
   /* ---------- bucle */
   const cerca = (a, b, k) => a+(b-a)*k; let lento = 0, tono = null, vPrev = '';
   function cuadro(t) {
-    if (!vivo) return; raf = requestAnimationFrame(cuadro); const dt = Math.min(.05, (t-ult)/1000||.016); ult = t;
+    if (!vivo) return; raf = requestAnimationFrame(cuadro); const real = (t-ult)/1000||.016, dt = Math.min(.05, real); ult = t;
     const q = quieto(), gu = guia.lee(), y = gu.y; let mov = gu.mueve; { const a = S.area-V.sel; if (Math.abs(a) > .0005) { V.sel = q ? S.area : clamp(V.sel+Math.sign(a)*Math.min(Math.abs(a), dt/1.25)); mov = 1; } }
     /* en un viaje largo la camara va directa de un encuadre al otro, sin recorrer lo que hay en medio */
     const ver = c => { if (q) return en(c, reposo(y)); if (!gu.viaje) return en(c, y); const a = en(c, gu.viaje.de), b = en(c, gu.viaje.a), r = {}; for (const p of PARAMS) r[p] = mix(a[p], b[p], gu.viaje.k); return r; };
@@ -365,12 +367,12 @@ async function montar(o) {
     for (const e of CL) if (llega[e] && t-llega[e] < 800) mov = 1;
     const par = q ? 0 : 1, gx = mx*par, gy = my*par; if (Math.abs(gx-V.px)+Math.abs(gy-V.py) > .0015) { V.px = cerca(V.px, gx, 1-Math.exp(-dt*4)); V.py = cerca(V.py, gy, 1-Math.exp(-dt*4)); mov = 1; } if (!arr.on && Math.abs(V.arr) > .02) { V.arr *= Math.exp(-dt*2.4); mov = 1; } if (arr.on) mov = 1;
     const vis = visible(y); if (raiz.dataset.escena !== (vis ? '1' : '0')) raiz.dataset.escena = vis ? '1' : '0';
-    if (!vis) return; if (baja) { baja = 0; dpr = densidad(); m.talla(W, H, dpr); sucio = true; }
+    if (!vis) return; if (mov) ultMov = t; { const c = mov || t-ultMov < 160 ? 1 : 0; if (c !== corre) { corre = c; if (esc < 1) { dpr = densidad(); m.talla(W, H, dpr); sucio = true; } } }
     if (!mov && !sucio) return; sucio = false;
     const g = Math.abs(V.g-Math.round(V.g)), p = { ...act }, amp = act.redv > .4 ? .35 : act.vec < .5 ? .7 : .42;
     m.dibujar(estado(p, { d: 1+.055*Math.sin(Math.PI*Math.min(.5, g))*act.foc, yaw: (V.px*4.6+V.arr)*amp, pitch: -V.py*1.5*amp })); etiqueta(p);
     const os = p.noche > .5; if (os !== tono) { tono = os; raiz.dataset.tono = os ? 'noche' : 'dia'; } const vo = p.velo.toFixed(2); if (vo !== vPrev) { vPrev = vo; raiz.style.setProperty('--velo', vo); }
-    if (mov && dt > .030) { if (++lento > 24 && esc > .55) { esc *= .82; lento = 0; baja = 1; } } else lento = Math.max(0, lento-.5);
+    if (mov && real > .042 && real < .5) { if (++lento > 20 && esc > .6) { esc *= .82; lento = 0; dpr = densidad(); m.talla(W, H, dpr); sucio = true; m.dibujar(estado(p, { d: 1+.055*Math.sin(Math.PI*Math.min(.5, g))*act.foc, yaw: (V.px*4.6+V.arr)*amp, pitch: -V.py*1.5*amp })); } } else lento = Math.max(0, lento-.5);
   }
   function reposo(y) { let b = 0, d = 1e9; for (const at of [0, yy.paso, yy.fin, yy.areas, yy.areas+yy.hareas-H, yy.red+Math.max(0, yy.hred-H)*.5]) { if (Math.abs(at-y) < d) { d = Math.abs(at-y); b = at; } } return b; }
   function visible(y) { for (const k of ['inicio', 'areas', 'red']) if (y+H > yy[k]-2 && y < yy[k]+yy['h'+k]+2) return true; return false; }

@@ -10,17 +10,17 @@ const red = navigator.connection, ahorro = !!red && (red.saveData || (matchMedia
 /* ---------- recorrido: la portada y siete paradas en un mismo encuadre. Un gesto, un cliente; la seccion siguiente llega despues del ultimo.
    La posicion de la pagina es la unica verdad: la escena, los textos y el indice salen de ella. */
 const txt = $('.ini-texto'), cta = $('.ini-cta'), pin = $('.inicio .pin'), retrato = $('#retrato'), cli = $('.clientes'), ind = $('.indice'), fichas = $$('.clientes li'), marcas = $$('[data-ir]'), sigue = $('#sigue'), sigueT = $('#sigue-t');
-const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), tramo = (a, b, v) => { v = lim((v - a) / (b - a)); return v * v * (3 - 2 * v); }, UL = 7;
+const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), tramo = (a, b, v) => { v = lim((v - a) / (b - a)); return v * v * (3 - 2 * v); }, UL = marcas.length;
 const facil = u => u * u * (3 - 2 * u); /* el "easy ease" de siempre: sale y llega despacio */
 const R = {
   y: 0, P: 1, fin: 7, sig: 8, H: 1, anim: null, cola: 0, previo: 0, fijo: 0,
   medir() { const en = this.y > 0 && this.y < this.sig + 2 && !this.anim ? this.cerca(this.y) : -1; this.H = pin.clientHeight; this.sig = $('#areas').getBoundingClientRect().top + scrollY; this.fin = this.sig - this.H; this.P = this.fin / UL; if (en > 0 && this.listo) this.pon(this.parada(en)); this.listo = 1; this.pinta(); },
   parada(i) { return i > UL ? this.sig : i * this.P; },
   cerca(y) { return y > this.fin ? (y - this.fin > this.H * .5 ? UL + 1 : UL) : Math.round(y / this.P); },
-  /* cliente que toca a cada altura: 1 en la portada y en la primera parada, 7 el hueco libre, 8 otra vez el primero para la seccion siguiente */
+  /* cliente que toca a cada altura: 1 en la portada y en la primera parada, UL el hueco libre, UL+1 otra vez el primero para la seccion siguiente */
   g(y) { return y <= this.P ? 1 : y <= this.fin ? y / this.P : UL + lim((y - this.fin) / (this.sig - this.fin)); },
   pon(y) { this.y = y; scrollTo({ top: y, behavior: 'instant' }); },
-  ve(y, dur, viaje) { const de = this.anim ? this.y : scrollY; if (Math.abs(y - de) < 1) return; let g0 = this.gv === undefined ? this.g(de) : this.gv, g1 = this.g(y); if (viaje) { if (y >= this.sig || y < this.P) while (g1 - g0 > 3.5) g1 -= 7; while (g0 - g1 > 3.5 && (y >= this.sig || y < this.P)) g1 += 7; }
+  ve(y, dur, viaje) { const de = this.anim ? this.y : scrollY; if (Math.abs(y - de) < 1) return; let g0 = this.gv === undefined ? this.g(de) : this.gv, g1 = this.g(y); if (viaje) { if (y >= this.sig || y < this.P) while (g1 - g0 > UL / 2) g1 -= UL; while (g0 - g1 > UL / 2 && (y >= this.sig || y < this.P)) g1 += UL; }
     this.anim = { de, a: y, t: performance.now(), dur: quieto ? 1 : dur, viaje, g0, g1, i: this.cerca(y) }; this.y = de; freno(true); requestAnimationFrame(tic); },
   paso(d) { if (this.anim) { this.cola = d; return; } const i = this.cerca(scrollY), n = lim(i + d, 0, UL + 1); if (n !== i) this.ve(this.parada(n), n > UL || i > UL ? 1150 : 1000); },
   lee() { const a = this.anim; if (!a) { this.gv = undefined; return { y: this.y, g: this.g(this.y), mueve: 0 }; } const k = facil(lim((performance.now() - a.t) / a.dur)); this.gv = a.viaje ? a.g0 + (a.g1 - a.g0) * k : this.g(this.y); return { y: this.y, g: this.gv, mueve: 1, viaje: a.viaje ? { de: a.de, a: a.a, k } : null }; },
@@ -87,7 +87,7 @@ function acomoda() {
   const q = R.hueco(document.documentElement.clientWidth, $('.escena').clientHeight, 0); retrato.style.top = `${q.cy}px`; retrato.style.width = `${24 * q.px}px`; R.medir();
 }
 /* el retrato: hace de maqueta mientras carga la escena, y siempre si no hay 3D */
-let foto = 1, tp = 0; function pasa(i) { if (i === foto) return; foto = i; clearTimeout(tp); retrato.style.opacity = 0; tp = setTimeout(() => { retrato.onload = () => { retrato.style.opacity = ''; }; retrato.src = `/m/r${i}.webp`; }, quieto ? 0 : 240); }
+let foto = 1, tp = 0; function pasa(i) { if (i === foto) return; foto = i; clearTimeout(tp); retrato.style.opacity = 0; tp = setTimeout(() => { retrato.onload = () => { retrato.style.opacity = ''; }; retrato.src = `/m/r-${marcas[(i || UL) - 1].dataset.k}.webp`; }, quieto ? 0 : 240); }
 R.y = R.previo = scrollY; st.classList.add('guiado');
 
 /* ---------- areas */
@@ -183,7 +183,8 @@ acomoda(); addEventListener('resize', acomoda); if (document.fonts && document.f
     if (ve('.areas')) return H + (st.dataset.area === 'operaciones' ? 'Quiero operar mejor.' : 'Quiero vender más.'); if (ve('.hechos')) return `${H}Vi lo que hicieron con ${$('button', filas[act]).textContent} y quiero hablar de mi empresa.`; if (ve('.cierre')) return decodeURIComponent(wa.href.split('text=')[1]); return `${H}Quiero hablar de mi empresa.`;
   }, escribe = () => { b.href = WA + encodeURIComponent(dice()); };
   for (const e of ['pointerdown', 'focus', 'click']) b.addEventListener(e, escribe);
-  new IntersectionObserver(es => { b.dataset.aparta = es[0].isIntersecting ? 1 : 0; }, { rootMargin: '-35% 0px -35% 0px' }).observe($('.cierre')); /* en el celular cede el sitio al boton del cierre */
+  new IntersectionObserver(es => { b.dataset.aparta = es[0].isIntersecting ? 1 : 0; }, { rootMargin: '-35% 0px -35% 0px' }).observe($('.cierre'));
+  new IntersectionObserver(es => { b.dataset.sube = es[0].isIntersecting ? 1 : 0; }, { rootMargin: '-45% 0px -45% 0px' }).observe($('.areas')); /* en el celular cede el sitio al boton del cierre */
 })();
 
 const fuerza = new URLSearchParams(location.search).get('3d');

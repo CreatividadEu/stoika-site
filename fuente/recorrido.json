@@ -1,0 +1,56 @@
+{
+ "totto": [
+  "c-totto.svg",
+  "Totto",
+  532,
+  180,
+  1.3,
+  "Manuales de operación y plataforma de formación",
+  "Bogotá, Colombia"
+ ],
+ "cremhelado": [
+  "c-crem-helado.webp",
+  "Crem Helado",
+  551,
+  423,
+  1.86,
+  "Manuales para abrir y operar sus heladerías",
+  "Colombia"
+ ],
+ "beiked": [
+  "c-beiked.webp",
+  "Beiked",
+  720,
+  256,
+  1.42,
+  "Lanzamiento de su franquicia y local en 3D",
+  "Bogotá, Colombia"
+ ],
+ "sodexo": [
+  "c-sodexo.svg",
+  "Sodexo",
+  449,
+  146,
+  1.34,
+  "Plan de formación y plataforma de aprendizaje",
+  "Global"
+ ],
+ "saju": [
+  "c-saju.svg",
+  "SAJÚ",
+  1277,
+  717,
+  1.62,
+  "Sistema de franquicias para crecer en otros países",
+  "Colombia"
+ ],
+ "tucarro": [
+  "c-mercado-libre.svg",
+  "Mercado Libre",
+  539,
+  138,
+  1.16,
+  "Modelo de negocio y formación de los centros TuCarro",
+  "Colombia"
+ ]
+}
