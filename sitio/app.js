@@ -3,7 +3,7 @@
 const st = document.getElementById('st'), $ = (s, e = st) => e.querySelector(s), $$ = (s, e = st) => [...e.querySelectorAll(s)];
 const WA = 'https://wa.me/34694126804?text=', V = (document.currentScript && document.currentScript.src.split('?')[1]) || '';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches, estrecho = matchMedia('(max-width: 899px)');
-let M = null;
+let M = null, relieve = null;
 
 /* ---------- recorrido: la portada y siete paradas en un mismo encuadre. Un gesto, un cliente; la seccion siguiente llega despues del ultimo.
    La posicion de la pagina es la unica verdad: la escena, los textos y el indice salen de ella. */
@@ -111,7 +111,7 @@ const filas = $$('.h-lista li'), figs = $$('.h-pantalla figure'), n = filas.leng
 const carga = i => { const im = figs[(i + n) % n].querySelector('img'); if (im.dataset.src) { im.srcset = im.dataset.srcset || ''; im.src = im.dataset.src; delete im.dataset.src; } };
 function caso(i, mano) {
   act = (i + n) % n; carga(act); if (dentro || mano) carga(act + 1); filas.forEach((f, k) => { const s = k === act; f.dataset.on = s ? 1 : 0; const b = $('button', f); s ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'); b.setAttribute('aria-expanded', s); b.style.setProperty('--pr', s && pausado ? 1 : 0); });
-  figs.forEach((f, k) => { f.dataset.on = k === act ? 1 : 0; f.setAttribute('aria-hidden', k !== act); }); cuenta.textContent = `${act + 1} / ${n}`; t0 = mano ? -5 : 0;
+  figs.forEach((f, k) => { f.dataset.on = k === act ? 1 : 0; f.setAttribute('aria-hidden', k !== act); }); cuenta.textContent = `${act + 1} / ${n}`; t0 = mano ? -5 : 0; if (relieve && (dentro || mano)) relieve.pon(act);
 }
 filas.forEach((f, i) => $('button', f).addEventListener('click', () => { caso(i, true); if (estrecho.matches) requestAnimationFrame(() => { const y = $('#marco').getBoundingClientRect(); if (y.top > 80) $('.h-cuerpo').scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }));
 $('#h-ant').addEventListener('click', () => caso(act - 1, true)); $('#h-sig').addEventListener('click', () => caso(act + 1, true));
@@ -119,10 +119,37 @@ const pausaH = b => { pausado = b; hp.setAttribute('aria-pressed', b); hp.setAtt
 hp.addEventListener('click', () => pausaH(!pausado));
 $('.h-cuerpo').addEventListener('pointerenter', e => { sobre = e.pointerType === 'mouse'; }); $('.h-cuerpo').addEventListener('pointerleave', () => { sobre = false; });
 let dx = null; const pant = $('.h-pantalla'); pant.addEventListener('pointerdown', e => { dx = e.clientX; }); addEventListener('pointerup', e => { if (dx !== null && Math.abs(e.clientX - dx) > 44) caso(act + (e.clientX < dx ? 1 : -1), true); dx = null; }); addEventListener('pointercancel', () => { dx = null; });
-new IntersectionObserver(es => { dentro = es[0].isIntersecting; if (dentro) { carga(act); carga(act + 1); } }, { threshold: .15 }).observe($('.h-pantalla'));
+new IntersectionObserver(es => { dentro = es[0].isIntersecting; if (dentro) { carga(act); carga(act + 1); if (relieve) relieve.pon(act); } }, { threshold: .15 }).observe($('.h-pantalla'));
 const DURA = 7; setInterval(() => { const t = performance.now(), dt = Math.min(.3, (t - prev) / 1000); prev = t; if (!dentro || pausado || sobre || document.hidden) return; t0 += dt; $('button', filas[act]).style.setProperty('--pr', Math.max(0, t0 / DURA).toFixed(3)); if (t0 >= DURA) caso(act + 1); }, 60);
 for (const e of $$('[data-hechos]')) e.addEventListener('click', () => caso(e.dataset.hechos === 'marketing' ? 0 : filas.findIndex(f => f.dataset.a === 'operaciones'), true));
 pausaH(quieto); caso(0);
+
+/* ---------- relieve: las maquetas de los casos responden al cursor y al scroll. Cada imagen trae su mapa de profundidad; en reposo es la foto exacta */
+const ahorra = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''));
+if (!quieto && !ahorra) relieve = (() => {
+  const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) return null; cv.className = 'relieve'; cv.setAttribute('aria-hidden', 'true');
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, '#version 300 es\nout vec2 u;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);u=vec2(q.x,1.-q.y);gl_Position=vec4(q*2.-1.,0.,1.);}'));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;in vec2 u;uniform sampler2D uC,uZ;uniform vec2 uO;out vec4 o;float z(float h){return textureLod(uZ,u-uO*(h-.46),0.).r;}void main(){const float P=1./36.;float h=1.,a=1.,s=-1.;for(int i=0;i<37;i++){float d=z(h);if(d>=h&&d<h+.075){s=h;break;}a=h;h-=P;}if(s<0.){s=0.;for(int i=0;i<37;i++){float k=float(i)*P,d=z(k);if(d<=k+P){s=k;break;}}}else{float b=s;for(int i=0;i<5;i++){float m=(a+b)*.5;if(z(m)>=m)b=m;else a=m;}s=b;}o=vec4(texture(uC,u-uO*(s-.46),-.6).rgb,1.);}'));
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null; gl.useProgram(p); const uO = gl.getUniformLocation(p, 'uO'); gl.uniform1i(gl.getUniformLocation(p, 'uC'), 0); gl.uniform1i(gl.getUniformLocation(p, 'uZ'), 1);
+  const tex = (im, mip) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, mip ? gl.LINEAR : gl.NEAREST); if (mip) gl.generateMipmap(gl.TEXTURE_2D); return t; };
+  const listo = im => im.complete && im.naturalWidth > 1 && !im.src.startsWith('data:') ? Promise.resolve(im) : new Promise((si, no) => { im.addEventListener('load', () => listo(im).then(si), { once: true }); im.addEventListener('error', no, { once: true }); });
+  const T = []; let k = -1, on = false, raf = 0, t0 = 0, mx = 0, my = 0, x = 0, y = 0, ult = 0; pant.appendChild(cv);
+  function talla() { const d = Math.min(devicePixelRatio || 1, 2), w = Math.round(pant.clientWidth * d), h = Math.round(pant.clientHeight * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); } }
+  function pinta(t) {
+    raf = 0; if (!on || k < 0) return; const dt = Math.min(.05, (t - ult) / 1000 || .016); ult = t; const r = pant.getBoundingClientRect(), s = lim((r.top + r.height / 2 - innerHeight / 2) / innerHeight, -.8, .8), e = (t - t0) / 2600, giro = e < 1 ? Math.sin(e * 6.283) * (1 - e) * (1 - e) * 1.5 : 0;
+    const dx = lim(mx + giro + (estrecho.matches ? s * 1.6 : s * .5), -1.4, 1.4), dy = lim(my * .7 - s * 1.2, -1.2, 1.2), q = 1 - Math.exp(-dt * 6); x += (dx - x) * q; y += (dy - y) * q;
+    gl.uniform2f(uO, x * .027, y * .018); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); if (dentro && (e < 1 || Math.abs(dx - x) + Math.abs(dy - y) > .002)) raf = requestAnimationFrame(pinta);
+  }
+  const pide = () => { if (!raf && on && dentro) { ult = performance.now(); raf = requestAnimationFrame(pinta); } };
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || !dentro) return; const r = pant.getBoundingClientRect(); mx = lim((e.clientX - r.left - r.width / 2) / innerWidth * 1.7, -1, 1); my = lim((e.clientY - r.top - r.height / 2) / innerHeight * 1.7, -1, 1); pide(); }, { passive: true });
+  addEventListener('scroll', pide, { passive: true }); addEventListener('resize', () => { talla(); pide(); }); cv.addEventListener('webglcontextlost', () => { on = false; cv.dataset.on = 0; });
+  return { pide, async pon(i) {
+    on = false; cv.dataset.on = 0; const f = figs[i], m = f.dataset.z, a = k = i; if (!m) return;
+    try { if (!T[i]) { const z = new Image(); z.src = m; const [c] = await Promise.all([listo(f.querySelector('img')), listo(z)]); T[i] = [tex(c, 1), tex(z)]; } await new Promise(ok => setTimeout(ok, 420)); } catch { return; }
+    if (k !== a) return; talla(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T[i][0]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T[i][1]); gl.activeTexture(gl.TEXTURE0); x = y = 0; on = true; t0 = performance.now(); ult = t0; pinta(t0); cv.dataset.on = 1; pide();
+  } };
+})();
 
 /* ---------- cierre: los numeros elegidos escriben el mensaje */
 const nums = $$('.numeros button'), wa = $('#wa');
@@ -138,6 +165,26 @@ addEventListener('scroll', cab, { passive: true }); setInterval(cab, 250); cab()
 function sinEscena() { if (st.classList.contains('sin3d')) return; M = null; st.classList.remove('montada'); st.classList.add('sin3d'); for (const im of $$('.foto-area,.foto-red')) { im.src = im.dataset.src; im.hidden = false; } $('.red').dataset.llano = 'noche'; $('.areas').dataset.llano = 'dia'; llanos.push($('.red'), $('.areas')); st.dataset.tono = 'dia'; R.fijo = 0; acomoda(); }
 
 acomoda(); addEventListener('resize', acomoda); if (document.fonts && document.fonts.ready) document.fonts.ready.then(acomoda); addEventListener('load', acomoda);
+/* ---------- WhatsApp: una pieza naranja de la maqueta que mira al cursor y se mece con el scroll. El mensaje sale segun lo que se este viendo */
+(() => {
+  const b = $('#flota'), cara = $('i', b), N = 33; let a = 0, v = 0, meta = 0, raf = 0, ult = 0, yy = scrollY, f = -1, sp = document.createElement('img');
+  const pinta = t => { raf = 0; const dt = Math.min(.033, (t - ult) / 1000 || .016); ult = t; v += ((meta - a) * 46 - v * 5.2) * dt; a += v * dt; const n = Math.round(lim((a + 48) / 96) * (N - 1)); if (n !== f) { f = n; cara.style.backgroundPosition = `${(n % 11) * 10}% ${Math.floor(n / 11) * 50}%`; } if (Math.abs(meta - a) > .4 || Math.abs(v) > 2) raf = requestAnimationFrame(pinta); };
+  const mueve = () => { if (!raf) { ult = performance.now(); raf = requestAnimationFrame(pinta); } };
+  sp.onload = () => { cara.style.backgroundImage = `url(${sp.src})`; pinta(performance.now()); b.dataset.on = 1; if (!quieto) { v = 330; mueve(); } }; const trae = () => { sp.src = '/img/wa.webp?v=1'; }; document.readyState === 'complete' ? trae() : addEventListener('load', trae);
+  if (!quieto) {
+    addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const r = b.getBoundingClientRect(); meta = lim((e.clientX - r.left - r.width / 2) / (innerWidth * .62), -1, 1) * 34; mueve(); }, { passive: true });
+    addEventListener('scroll', () => { const d = scrollY - yy; yy = scrollY; v = lim(v + d * 1.5, -260, 260); mueve(); }, { passive: true });
+    setInterval(() => { if (!document.hidden && !raf) { v = v < 0 ? 170 : -170; mueve(); } }, 7000);
+  }
+  const H = 'Hola, Stoika. ', dice = () => {
+    const y = scrollY, m = innerHeight / 2, ve = q => { const r = $(q).getBoundingClientRect(); return r.top < m && r.bottom > m; };
+    if (y < R.P * .5) return `${H}Quiero hablar de mi empresa.`; if (y < R.sig - R.H * .5) { const c = R.cerca(y); return c >= UL ? `${H}Quiero que mi negocio sea el próximo.` : `${H}Vi lo que hicieron con ${$('b', marcas[c - 1]).textContent} y quiero hablar de mi empresa.`; }
+    if (ve('.areas')) return H + (st.dataset.area === 'operaciones' ? 'Quiero operar mejor.' : 'Quiero vender más.'); if (ve('.hechos')) return `${H}Vi lo que hicieron con ${$('button', filas[act]).textContent} y quiero hablar de mi empresa.`; if (ve('.cierre')) return decodeURIComponent(wa.href.split('text=')[1]); return `${H}Quiero hablar de mi empresa.`;
+  }, escribe = () => { b.href = WA + encodeURIComponent(dice()); };
+  for (const e of ['pointerdown', 'focus', 'click']) b.addEventListener(e, escribe);
+  new IntersectionObserver(es => { b.dataset.aparta = es[0].isIntersecting ? 1 : 0; }, { rootMargin: '-35% 0px -35% 0px' }).observe($('.cierre')); /* en el celular cede el sitio al boton del cierre */
+})();
+
 const ahorro = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || '')), fuerza = new URLSearchParams(location.search).get('3d');
 if (ahorro || fuerza === '0') sinEscena(); else {
   const s = document.createElement('script'); s.src = `/motor.js?${V}`; s.onerror = sinEscena;

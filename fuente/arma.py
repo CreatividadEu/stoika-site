@@ -1,10 +1,10 @@
 """Arma index.html, copia el motor y las imagenes de los casos."""
 import hashlib,shutil,json,glob,os
 O='/home/claude/obra/'; D='/home/claude/sitio/'
-C=[('marketing','kernel','Maíz Kernel','Una sola tienda que vende al consumidor, recibe pedidos de distribuidores y capta franquiciados.','https://maizkernel.co/','maizkernel.co','Tienda online de Maíz Kernel, con crispetas caramelizadas en primer plano'),
-('marketing','luisa','Luisa Postres','Su tienda online, rediseñada de punta a punta para el consumidor y para los negocios.',None,None,'Tienda online de Luisa Postres, con tortas sobre fondo rosa'),
+C=[('marketing','kernel','Maíz Kernel','Una sola tienda que vende al consumidor, recibe pedidos de distribuidores y capta franquiciados.','https://maizkernel.co/','maizkernel.co','Maqueta de la tienda online de Maíz Kernel: la web es la fachada, con caramelo y crispetas que se salen de la pantalla'),
+('marketing','luisa','Luisa Postres','Su tienda online, rediseñada de punta a punta para el consumidor y para los negocios.',None,None,'Maqueta de la tienda online de Luisa Postres: la web es la fachada, con una torta gigante, cajas y una furgoneta de reparto'),
 ('marketing','beiked','Beiked','El lanzamiento de su franquicia: video, página y un recorrido 3D por el local.','https://www.franquiciaslatam.com/beiked','Ver la página','Fachada del local de Beiked en el recorrido 3D'),
-('marketing','makakooo','Makakooo','Su marca y su tienda en Shopify.','https://makakooo.shop/','makakooo.shop','Tienda online de Makakooo, con sudaderas y camisetas azul cielo'),
+('marketing','makakooo','Makakooo','Su marca y su tienda en Shopify.','https://makakooo.shop/','makakooo.shop','Maqueta de la tienda online de Makakooo: cada producto es una vitrina y la gente sale con la sudadera puesta'),
 ('operaciones','totto','Totto','Los manuales de toda la operación de tienda y la plataforma donde el equipo los aprende.',None,None,'Plataforma de formación de Totto con el progreso y los manuales de un líder de tienda'),
 ('operaciones','sodexo','Sodexo','El plan de formación de toda la compañía y la plataforma que detecta el punto más débil de cada persona.',None,None,'Maqueta de un comedor de Sodexo vista desde arriba'),
 ('operaciones','tucarro','Mercado Libre','El modelo de negocio y la formación de los centros de fotografía de TuCarro.',None,None,'Maqueta de un centro de fotografía de TuCarro, de Mercado Libre'),
@@ -18,8 +18,8 @@ for g,t in (('marketing','Marketing'),('operaciones','Operaciones')):
         lista+=f'<li data-a="{g}" data-on="0"><button type="button" aria-expanded="false" aria-controls="c-{c[1]}">{c[2]}</button><div class="h-mas" id="c-{c[1]}"><div><p>{c[3]}</p>{en}</div></div></li>\n'
     lista+='</ul></div>\n'
 for i,c in enumerate(C):
-    p=f'/img/{c[1]}'; s=f'{p}-800.webp 800w, {p}-1600.webp 1600w'
-    pant+=f'<figure data-on="0"><img alt="{c[6]}" width="1600" height="1000" decoding="async" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="{p}-1600.webp" data-srcset="{s}" sizes="(min-width:900px) 62vw, 100vw" draggable="false"></figure>\n'
+    m=c[1] in ('kernel','luisa','makakooo'); p=f'/img/{c[1]}'+('-m' if m else ''); a,b=(960,1920) if m else (800,1600); s=f'{p}-{a}.webp {a}w, {p}-{b}.webp {b}w'; z=f' data-z="/img/{c[1]}-z.webp"' if m or c[1] in ('sodexo','tucarro') else ''
+    pant+=f'<figure data-on="0"{z}><img alt="{c[6]}" width="{b}" height="{b*5//8}" decoding="async" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="{p}-{b}.webp" data-srcset="{s}" sizes="(min-width:900px) 62vw, 100vw" draggable="false"></figure>\n'
 V={'lg0':'0 0','lg1':'','lg2':'','lg3':'','lg4':'','lg5':'','lg6':'','lg7':'','lg8':''}
 VB={'lg0':(269.51,69.03),'lg1':(224.62,73.07),'lg2':(266.25,89.99),'lg3':(198.29,93.24),'lg4':(264.18,73.91),'lg5':(271.29,54.42),'lg6':(207.98,78.41),'lg7':(958.53,712.18),'lg8':(638.49,358.60)}
 def sv(i,n,h): w,a=VB[i]; return f'<li><svg role="img" aria-label="{n}" width="{w/a*h:.0f}" height="{h}" viewBox="0 0 {w} {a}" style="--h:{h}px"><use href="#{i}" width="100%" height="100%"/></svg></li>'

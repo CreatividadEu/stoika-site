@@ -6,6 +6,7 @@ Portada de Stoika: «Hacemos que las empresas vendan más y operen mejor».
 - `sitio/motor.js` es el motor 3D (WebGL2). Se arma desde `fuente/guion.js` y `fuente/red.js`.
 - `sitio/m/` son las maquetas de los clientes, con su luz horneada, y las fotos fijas para cuando no hay 3D.
 - `fuente/arma.py` arma `index.html` desde `fuente/pagina.html` y la lista de casos.
+- `fuente/maquetas/` arma en Blender (`pip install bpy`) las tiendas de Maíz Kernel, Luisa Postres y Makakooo, sus mapas de profundidad y el botón de WhatsApp.
 - Las fuentes Alliance No.2 no están en este repositorio porque es público. Van directas a Vercel.
 
 Enlaces directos: `stoika.co/#marketing` y `stoika.co/#operaciones` abren cada área.
