@@ -11,5 +11,6 @@ Portada de Stoika: «Hacemos que las empresas vendan más y operen mejor».
 Enlaces directos: `stoika.co/#marketing` y `stoika.co/#operaciones` abren cada área.
 Versión sin 3D, para probarla: `stoika.co/?3d=0`.
 
-Vercel: proyecto `stoika`. Cada despliegue corre `fuente/prepara.mjs`, que baja `sitio/` de un commit fijo de esta rama.
-La versión de febrero sigue en `main`.
+Vercel: proyecto `stoika`. Cada despliegue corre `fuente/prepara.mjs`, que baja `sitio/` de un commit fijo de este repositorio.
+`main` es la versión publicada. La de febrero está en el commit `0c94a86`.
+`CNAME` solo sirve para que la dirección antigua de GitHub Pages lleve a stoika.co.
