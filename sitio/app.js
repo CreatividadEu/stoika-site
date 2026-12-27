@@ -9,13 +9,13 @@ const red = navigator.connection, ahorro = !!red && (red.saveData || (matchMedia
 
 /* ---------- recorrido: la portada y una parada por cliente en un mismo encuadre. Un gesto, un cliente; la seccion siguiente llega despues del ultimo.
    La posicion de la pagina es la unica verdad: la escena, los textos y el indice salen de ella. */
-const txt = $('.ini-texto'), cta = $('.ini-cta'), pin = $('.inicio .pin'), retrato = $('#retrato'), cli = $('.clientes'), ind = $('.indice'), fichas = $$('.clientes li'), marcas = $$('[data-ir]'), sigue = $('#sigue'), sigueT = $('#sigue-t');
+const txt = $('.ini-texto'), cta = $('.ini-cta'), pin = $('.inicio .pin'), retrato = $('#retrato'), cli = $('.clientes'), ind = $('.indice'), fichas = $$('.clientes ol > li'), marcas = $$('[data-ir]'), sigue = $('#sigue'), sigueT = $('#sigue-t');
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), tramo = (a, b, v) => { v = lim((v - a) / (b - a)); return v * v * (3 - 2 * v); }, UL = marcas.length;
 const facil = u => u * u * (3 - 2 * u); /* viajes largos: salen y llegan despacio */
 const OM = 7.4; /* rigidez del paso entre clientes, en 1/s: medio camino a los 0,23 s, el 95 % a los 0,64 s y el resto es aterrizaje */
 const R = {
   y: 0, P: 1, fin: 7, sig: 8, H: 1, anim: null, cola: 0, previo: 0, fijo: 0,
-  medir() { const en = this.y > 0 && this.y < this.sig + 2 && !this.anim ? this.cerca(this.y) : -1; this.H = pin.clientHeight; this.sig = $('#areas').getBoundingClientRect().top + scrollY; this.fin = this.sig - this.H; this.P = this.fin / UL; if (this.anim && this.anim.res) this.anim.a = this.parada(this.anim.i); if (en > 0 && this.listo) this.pon(this.parada(en)); this.listo = 1; this.pinta(); },
+  medir() { const en = this.y > 0 && this.y < this.sig + 2 && !this.anim ? this.cerca(this.y) : -1; this.H = pin.clientHeight; this.sig = $('#areas').getBoundingClientRect().top + scrollY; this.fin = this.sig - this.H; this.P = this.fin / UL; this.rotula(); if (this.anim && this.anim.res) this.anim.a = this.parada(this.anim.i); if (en > 0 && this.listo) this.pon(this.parada(en)); this.listo = 1; this.pinta(); },
   parada(i) { return i > UL ? this.sig : i * this.P; },
   cerca(y) { return y > this.fin ? (y - this.fin > this.H * .5 ? UL + 1 : UL) : Math.round(y / this.P); },
   /* cliente que toca a cada altura: 1 en la portada y en la primera parada, UL el hueco libre, UL+1 otra vez el primero para la seccion siguiente */
@@ -38,8 +38,27 @@ const R = {
     const c = lim(i, 1, UL), clave = `${c}${i > 0 ? 1 : 0}`; if (clave === this.fijo) return; this.fijo = clave;
     if (c - 1 !== this.ficha) { const de = this.ficha; cli.style.setProperty('--d', de === undefined || c - 1 > de ? 1 : -1); fichas.forEach((f, k) => { f.dataset.fuera = k === de ? 1 : 0; f.dataset.on = k === c - 1 ? 1 : 0; }); this.ficha = c - 1; }
     marcas.forEach((e, k) => { const s = k === c - 1; e.dataset.on = s ? 1 : 0; e.dataset.ya = k < c - 1 ? 1 : 0; s ? e.setAttribute('aria-current', 'true') : e.removeAttribute('aria-current'); });
-    sigueT.textContent = i > 0 ? `${c} de ${UL}` : 'Nuestros clientes'; if (!M) pasa(c % UL); if (estrecho.matches) { const u = $('.indice ul'), b = marcas[c - 1].parentElement; u.scrollTo({ left: b.offsetLeft - u.offsetLeft - (u.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); }
+    sigueT.textContent = i > 0 ? `${c} de ${UL}` : 'Nuestros clientes'; if (!M) { pasa(c % UL); R.nota(i > 0 ? c - 1 : -1); } if (estrecho.matches) { const u = $('.indice ul'), b = marcas[c - 1].parentElement; u.scrollTo({ left: b.offsetLeft - u.offsetLeft - (u.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); }
   }
+};
+/* notas: tres rotulos en las esquinas que la maqueta deja libres. La escena lleva cada hilo desde su objeto; sin 3D quedan solo los rotulos */
+const SVG = 'http://www.w3.org/2000/svg', obras = fichas.map(f => $('.obra', f));
+R.notas = obras.map(o => { const s = document.createElementNS(SVG, 'svg'); s.setAttribute('class', 'hilos'); s.setAttribute('aria-hidden', 'true');
+  const L = $$('li', o).map(e => { const g = document.createElementNS(SVG, 'g'), p = document.createElementNS(SVG, 'path'), c = document.createElementNS(SVG, 'circle'); p.setAttribute('pathLength', 1); c.setAttribute('r', 3.2); g.append(p, c); g.style.visibility = 'hidden'; s.append(g);
+    const n = { e, s: e.dataset.s, d: (e.dataset.d || '0,0').split(',').map(Number), p: e.dataset.p.split(',').map(Number), x0: 0, x1: 0, y: 0, hilo(x, y) { y -= R.arriba; const f = v => v.toFixed(1); p.setAttribute('d', `M${f(x)} ${f(y)}V${n.y}H${n.s === 'ad' ? n.x1 : n.x0}`); c.setAttribute('cx', f(x)); c.setAttribute('cy', f(y)); if (g.style.visibility) g.style.visibility = ''; } }; return n; });
+  o.after(s); return L; });
+R.nota = i => obras.forEach((o, k) => { o.dataset.ve = k === i ? 1 : 0; });
+R.rotula = () => {
+  const w = document.documentElement.clientWidth, c = R.hueco(w, $('.escena').clientHeight, 1), { px, cx, cy } = c, g = Math.max(20, ind.offsetLeft), mini = !c.an && w < 600; R.arriba = cli.offsetTop; cli.dataset.mini = mini ? 1 : 0;
+  /* y es la altura del hilo; el texto va debajo, y en pantallas estrechas las dos notas de arriba lo llevan encima, para que el hilo baje sin cruzarlo */
+  const pon = (n, x0, x1, y, sobre) => { n.x0 = Math.round(x0); n.x1 = Math.round(x1); n.y = Math.round(y - R.arriba) + .5; const s = n.e.style; s.setProperty('--x', `${n.x0}px`); s.setProperty('--y', `${n.y - (sobre ? n.e.offsetHeight : 0)}px`); };
+  for (const n of R.notas.flat()) {
+    const der = n.s === 'ad', bajo = n.s === 'bi', W = c.an ? lim(5.3 * px, 190, 240) : 210; n.e.dataset.sobre = !c.an && !bajo ? 1 : 0;
+    if (c.an) { const [dx, dy] = n.d, x = der ? cx + (6 + dx) * px : cx + (dx - (bajo ? 6.2 : 6.5)) * px, x0 = der ? x : Math.max(g, x - W), x1 = der ? Math.min(w - g, x + W) : x; n.e.style.setProperty('--w', `${Math.round(x1 - x0)}px`); pon(n, x0, x1, bajo ? Math.min(cy + (2.7 + dy) * px, c.y1 - n.e.offsetHeight - 2) : cy + (dy - 3.6) * px); }
+    else { n.e.style.setProperty('--w', mini ? 'max-content' : `${W}px`); const a = n.e.offsetWidth, x0 = der ? Math.min(w - 20, cx + 8.4 * px) - a : Math.max(20, cx - 8.4 * px); pon(n, x0, x0 + a, bajo ? cy + 4.7 * px : cy + ((n.d[1] > 1 ? n.d[1] : 0) - (mini ? 3.75 : 3.9)) * px, !bajo); }
+  }
+  /* si en una pantalla muy baja las notas de arriba llegan a tocar el titular, esa ficha se queda sin notas */
+  obras.forEach((o, k) => { const u = $('.tuyo-cta', fichas[k]) || $('.para', fichas[k]), pie = u.offsetTop + u.offsetHeight, techo = Math.min(...R.notas[k].filter(n => n.s !== 'bi').map(n => n.e.offsetTop)); o.dataset.cabe = techo >= pie - 5 ? 1 : 0; });
 };
 const opaca = (e, v, solo) => { v = v.toFixed(2); if (e._o !== v) { e._o = v; e.style.opacity = v; if (!solo) e.style.visibility = v === '0.00' ? 'hidden' : ''; } };
 /* con barras de desplazamiento superpuestas se corta la inercia mientras dura el paso; con barra fija no, para que la pagina no salte de ancho */
@@ -55,15 +74,16 @@ function tic(t) {
 const dentroDe = (y, d) => d > 0 ? y < R.sig - 2 : y > 1 && y < R.sig + 3;
 
 /* rueda y trackpad: hay que distinguir un gesto nuevo de la inercia del anterior */
-const W = { t: 0, med: 0, ac: 0, d: 0, ult: 0, vel: 0, tam: 0, igual: 0, firme: 0, nuevo: true, traga: 0 };
+const W = { t: 0, med: 0, cad: 16, ac: 0, d: 0, ult: 0, vel: 0, tam: 0, igual: 0, firme: 0, nuevo: true, traga: 0 };
 addEventListener('wheel', e => {
   if (e.ctrlKey || e.metaKey) return; const hz = Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.2, v = (hz ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), m = Math.abs(v), d = Math.sign(v), t = e.timeStamp; if (!d) return;
   const y = R.anim ? R.y : scrollY; if (hz && y > R.fin + 2) return; if (!R.anim && !dentroDe(y, d) && !(W.traga && t - W.t < 240)) { W.t = t; W.med = W.vel = W.tam = W.ult = m; W.d = d; W.traga = 0; return; }
   /* un gesto nuevo sube a la vez en tamaño y en velocidad; la inercia solo baja. Cada medida sola engaña: el navegador junta avisos cuando va cargado y los reparte a destiempo */
-  const dt = t - W.t, hueco = dt > 240, vel = hueco ? m : m * 16 / lim(dt, 8, 140), wd = Math.abs(e.wheelDeltaY || 0); W.igual = !hueco && Math.abs(m - W.ult) < .5 && m >= 80 ? W.igual + 1 : 0;
+  /* en un equipo cargado los avisos llegan juntos y muy espaciados: una pausa solo es pausa si rompe el ritmo que traian */
+  const dt = t - W.t, hueco = dt > Math.max(240, 2.4 * W.cad), vel = hueco ? m : m * 16 / lim(dt, 8, 140), wd = Math.abs(e.wheelDeltaY || 0); W.igual = !hueco && Math.abs(m - W.ult) < .5 && m >= 80 ? W.igual + 1 : 0;
   const muesca = e.deltaMode === 1 || (m >= 50 && wd >= 120 && wd % 120 === 0 && Math.abs(wd - 3 * m) > 1) || W.igual > 2, sube = !muesca && vel > W.med * 1.6 + 6 && m > W.tam * 1.6 + 6, gira = d !== W.d;
   if (hueco || gira) { W.ac = W.firme = 0; W.nuevo = true; } if (sube) W.nuevo = true; if (!hueco && vel >= W.vel && m >= W.ult && m > 3) W.firme++;
-  W.t = t; W.d = d; W.ult = m; W.vel = vel; W.med = hueco ? vel : W.med * .7 + vel * .3; W.tam = hueco ? m : W.tam * .7 + m * .3; if (e.cancelable) e.preventDefault();
+  W.cad = hueco && !R.anim ? 16 : Math.max(Math.min(dt, 400), W.cad * .7); W.t = t; W.d = d; W.ult = m; W.vel = vel; W.med = hueco ? vel : W.med * .7 + vel * .3; W.tam = hueco ? m : W.tam * .7 + m * .3; if (e.cancelable) e.preventDefault();
   if (R.anim) { const a = R.anim, ms = performance.now() - a.t; if (a.res) { /* con la escena en marcha el navegador junta avisos y parecen un gesto nuevo: la rueda guarda la misma espera de siempre; teclado, dedo y botones cambian el destino en el acto */ if ((ms > 550 && hueco) || (ms > (a.n ? 1000 : 550) && sube && vel > 30) || (muesca && ms > (a.n ? 1000 : 700))) R.paso(d); } else if (!a.viaje && ms > .55 * a.dur && (hueco || (muesca && ms > .7 * a.dur) || (sube && vel > 30))) R.cola = d; W.ac = W.firme = 0; W.nuevo = false; return; }
   if (!dentroDe(y, d)) { if (hueco || sube) W.traga = 0; return; }
   W.ac += v; if ((W.nuevo && Math.abs(W.ac) >= 6) || muesca || (Math.abs(W.ac) > 220 && W.firme > 5)) { W.ac = W.firme = 0; W.nuevo = false; W.traga = 1; R.paso(d); }
@@ -191,7 +211,7 @@ acomoda(); addEventListener('resize', acomoda); if (document.fonts && document.f
   }
   const H = 'Hola, Stoika. ', dice = () => {
     const y = scrollY, m = innerHeight / 2, ve = q => { const r = $(q).getBoundingClientRect(); return r.top < m && r.bottom > m; };
-    if (y < R.P * .5) return `${H}Quiero hablar de mi empresa.`; if (y < R.sig - R.H * .5) { const c = R.cerca(y); return c >= UL ? `${H}Quiero que mi negocio sea el próximo.` : `${H}Vi lo que hicieron con ${$('b', marcas[c - 1]).textContent} y quiero hablar de mi empresa.`; }
+    if (y < R.P * .5) return `${H}Quiero hablar de mi empresa.`; if (y < R.sig - R.H * .5) { const c = R.cerca(y); return c >= UL ? `${H}Quiero que mi negocio sea el próximo.` : `${H}Vi lo que hicieron con ${marcas[c - 1].dataset.n} y quiero hablar de mi empresa.`; }
     if (ve('.areas')) return H + (st.dataset.area === 'operaciones' ? 'Quiero operar mejor.' : 'Quiero vender más.'); if (ve('.hechos')) return `${H}Vi lo que hicieron con ${$('button', filas[act]).textContent} y quiero hablar de mi empresa.`; if (ve('.cierre')) return decodeURIComponent(wa.href.split('text=')[1]); return `${H}Quiero hablar de mi empresa.`;
   }, escribe = () => { b.href = WA + encodeURIComponent(dice()); };
   for (const e of ['pointerdown', 'focus', 'click']) b.addEventListener(e, escribe);

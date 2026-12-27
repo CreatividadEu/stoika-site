@@ -13,7 +13,7 @@ async def main():
         b=await pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--force-color-profile=srgb'])
         c=await b.new_context(viewport={'width':w,'height':h},device_scale_factor=1,is_mobile=mov,has_touch=mov); g=await c.new_page(); await g.add_init_script(RELOJ); g.on('pageerror',lambda e: print('ERROR',str(e)[:300])); await g.goto('http://127.0.0.1:8123/')
         await g.wait_for_function("document.getElementById('st').classList.contains('montada')",timeout=90000); await g.evaluate("stoika.resto"); await g.wait_for_timeout(1500)
-        if par: await g.evaluate(f"document.querySelector('[data-ir=\"{par}\"]').click()"); await g.wait_for_timeout(7000)
+        if par: await g.evaluate(f"document.querySelector('[data-ir=\"{par%9}\"]').click()"); await g.wait_for_timeout(7000)
         await g.evaluate("document.activeElement.blur()"); await g.evaluate("__vt.arranca()"); t=0; fs=[]; pend=sorted(teclas); cu=sorted(ms)
         for n in range(int(max(ms)/16.667)+3):
             while pend and pend[0][0]<=t: await g.keyboard.press('ArrowDown' if pend.pop(0)[1]>0 else 'ArrowUp')

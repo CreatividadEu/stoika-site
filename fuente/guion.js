@@ -107,6 +107,16 @@ async function montar(o) {
   const tuya = $('[data-et]'); let tuyaOn = null;
   function etiqueta(p) { if (!tuya) return; const v = p.con*smooth(.85, 1, p.con), on = v > .5 ? 1 : 0; if (on) { const q = m.proy([0, 6.8, .3]); tuya.style.transform = `translate3d(${(q[0]*W).toFixed(1)}px,${(q[1]*H).toFixed(1)}px,0)`; } if (on !== tuyaOn) { tuyaOn = on; tuya.dataset.on = on; } }
 
+  /* notas: lo que hicimos, señalado sobre la maqueta. El rotulo es texto de la pagina; aqui solo se lleva su hilo hasta el objeto.
+     punto: donde cae en pantalla un sitio de la tienda j, dado en metros desde su propio centro */
+  const punto = (a, j=Math.round(rel())) => { const [x, y] = lugar(j, act ? act.rep : 0), q = m.proy([x+a[0], y+a[1], a[2]]); return [q[0]*W, q[1]*H]; };
+
+  let notaOn = -1;
+  function senala(p, y) {
+    const c = rel(), j = Math.round(c), i = (mod(j)||N)-1, d = Math.abs(c-j), ve = p.rep < .02 && y > yy.paso*.9; if (d < .5 && ve) for (const n of guia.notas[i]) n.hilo(...punto(n.p, j));
+    const on = ve && d < .085 && p.foc > .98 && entra(CL[mod(j)]) >= 1 ? i : -1; if (on !== notaOn) { notaOn = on; guia.nota(on); }
+  }
+
   /* ---------- bucle */
   const cerca = (a, b, k) => a+(b-a)*k; let lento = 0, tono = null, vPrev = '';
   function cuadro(t) {
@@ -127,7 +137,7 @@ async function montar(o) {
     if (!vis) return; if (mov) ultMov = t; { const c = mov || t-ultMov < 160 ? 1 : 0; if (c !== corre) { corre = c; if (esc < 1) { dpr = densidad(); m.talla(W, H, dpr); sucio = true; } } }
     if (!mov && !sucio) return; sucio = false;
     const g = Math.abs(V.g-Math.round(V.g)), p = { ...act }, amp = act.redv > .4 ? .35 : act.vec < .5 ? .7 : .42, ex = { d: 1+.055*Math.sin(Math.PI*Math.min(.5, g))*act.foc, yaw: (V.px*4.6+V.arr)*amp+clamp(V.g-V.s, -.8, .8)*GIRO*act.foc*(1-clamp(act.rep*2)), pitch: -V.py*1.5*amp };
-    m.dibujar(estado(p, ex)); etiqueta(p);
+    m.dibujar(estado(p, ex)); etiqueta(p); senala(p, y);
     const os = p.noche > .5; if (os !== tono) { tono = os; raiz.dataset.tono = os ? 'noche' : 'dia'; } const vo = p.velo.toFixed(2); if (vo !== vPrev) { vPrev = vo; raiz.style.setProperty('--velo', vo); }
     if (mov && real > .042 && real < .5) { if (++lento > 20 && esc > .6) { esc *= .82; lento = 0; dpr = densidad(); m.talla(W, H, dpr); sucio = true; m.dibujar(estado(p, ex)); } } else lento = Math.max(0, lento-.5);
   }
@@ -148,7 +158,7 @@ async function montar(o) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => vivo && medir());
   return {
     foto(k, g, w, h, cambio={}) { const W1 = W, H1 = H; W = w; H = h; const im = m.foto(estado({ ...BASE, ...enc.inicio, vec: 0, foc: 0, ori: 0, sx: 0, sy: 0, ...(enc[k]||{}), ...cambio }, { foto: 1, g, firma: cambio.firma, yaw: cambio.gira||0 }), w, h), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(im, 0, 0); W = W1; H = H1; sucio = true; return c; },
-    area(i) { S.area = i; sucio = true; }, medir, resto, estado: { V, S }
+    area(i) { S.area = i; sucio = true; }, medir, resto, punto, estado: { V, S }
   };
 }
 Object.assign(Q, { montar });
