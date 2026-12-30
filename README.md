@@ -9,7 +9,7 @@ Portada de Stoika: «Hacemos que las empresas vendan más y operen mejor».
 - `fuente/maquetas/` arma en Blender (`pip install bpy`) las tiendas de Maíz Kernel, Luisa Postres y Makakooo, sus mapas de profundidad y el botón de WhatsApp.
 - Las fuentes Alliance No.2 no están en este repositorio porque es público. Van directas a Vercel.
 
-- `sitio/amo/` es una lectura privada para un cliente: la pantalla de acceso (`index.html`) y el contenido cifrado con el código (`amo.bin`, AES-GCM con llave PBKDF2). El contenido en claro, sus imágenes y el código no viven en este repositorio, porque es público.
+- `sitio/amo/` y `sitio/sanse/` son lecturas privadas, una por cliente: la pantalla de acceso (`index.html`) y el contenido cifrado con su código (`amo.bin`, `sanse.bin`; AES-GCM con llave PBKDF2). El contenido en claro, sus imágenes y los códigos no viven en este repositorio, porque es público.
 
 Enlaces directos: `stoika.co/#marketing` y `stoika.co/#operaciones` abren cada área.
 Versión sin 3D, para probarla: `stoika.co/?3d=0`.
